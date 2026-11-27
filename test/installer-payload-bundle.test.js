@@ -38,6 +38,14 @@ describe("installer-payload-bundle", () => {
     assert.ok(packed.nodeModules.size > 100);
     assert.ok(fs.existsSync(path.join(tmp, NODE_MODULES_ZIP)));
     assert.ok(fs.existsSync(path.join(tmp, SCHEMAS_ZIP)));
+    assert.equal(
+      fs.readFileSync(path.join(tmp, NODE_MODULES_ZIP)).subarray(0, 2).toString(),
+      "PK",
+    );
+    assert.equal(
+      fs.readFileSync(path.join(tmp, SCHEMAS_ZIP)).subarray(0, 2).toString(),
+      "PK",
+    );
 
     fs.rmSync(path.join(tmp, "node_modules"), { recursive: true, force: true });
     fs.rmSync(path.join(tmp, "acbrlib", "data", "Schemas"), { recursive: true, force: true });

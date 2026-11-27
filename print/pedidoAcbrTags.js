@@ -5,6 +5,7 @@
 const { tagCorte, tagLogoHeader } = require("./acbrTags");
 const { buildPedidoLayout } = require("./pedidoLayout");
 const { normalizarPedidoPayload } = require("./pedidoPrint");
+const { centralizar } = require("./cupomContraste");
 
 function lineToTags(line) {
   if (!line || line.kind === "blank") return "";
@@ -14,7 +15,7 @@ function lineToTags(line) {
   if (line.bold) text = `<n>${text}</n>`;
   if (line.size === "lg") text = `<e>${text}</e>`;
 
-  if (line.center) return `<ce>${text}</ce>`;
+  if (line.center) return centralizar(text);
   return text;
 }
 

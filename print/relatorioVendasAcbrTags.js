@@ -3,6 +3,7 @@
  */
 const { tagLogoHeader, tagCorte } = require("./acbrTags");
 const { buildRelatorioVendasLayout } = require("./relatorioVendasLayout");
+const { centralizar } = require("./cupomContraste");
 
 function lineToTags(line) {
   if (!line || line.kind === "blank") return "";
@@ -11,7 +12,7 @@ function lineToTags(line) {
   let text = String(line.text ?? "");
   if (line.bold) text = `<n>${text}</n>`;
   if (line.size === "lg") text = `<e>${text}</e>`;
-  if (line.center) return `<ce>${text}</ce>`;
+  if (line.center) return centralizar(text);
   return text;
 }
 

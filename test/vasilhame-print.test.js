@@ -33,11 +33,10 @@ assert.match(tags, /Distribuidora Teste/);
 assert.match(tags, /ETIQUETA - COLE NO VASILHAME/);
 assert.doesNotMatch(tags, /—/);
 assert.match(tags, /COLE NO VASILHAME/);
-assert.match(tags, /barcode/i);
-assert.match(tags, /CODE128/);
-assert.doesNotMatch(tags, /CODE39/);
+assert.match(tags, /<code128>/i);
+assert.doesNotMatch(tags, /<code39>/i);
 assert.doesNotMatch(tags, /qrcode/i);
-assert.equal((tags.match(/<barcode\b/gi) || []).length, 1);
+assert.equal((tags.match(/<code128>/gi) || []).length, 1);
 assert.match(tags, /Caucao retida/);
 assert.doesNotMatch(tags, /NFC-e chave/i);
 assert.equal(normalizarVasilhamePayload({ codigo: "vas7" }).codigoTransacao, "VAS7");
@@ -52,7 +51,7 @@ const tagsSv = renderVasilhameTags({
 });
 assert.match(tagsSv, /SEGUNDA VIA/i);
 assert.match(tagsSv, /VAS99/);
-assert.match(tagsSv, /barcode/i);
+assert.match(tagsSv, /<code128>/i);
 assert.equal(normalizarVasilhamePayload({ codigoTransacao: "vas1", clickId: "x" }).reimpressao, true);
 assert.equal(normalizarVasilhamePayload({ codigoTransacao: "vas1" }).reimpressao, false);
 

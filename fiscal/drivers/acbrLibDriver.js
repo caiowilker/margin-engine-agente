@@ -210,6 +210,49 @@ function resolveEmissaoTimeoutMs() {
   return filaMs;
 }
 
+/**
+ * Fail-safe NT 2026.005: a DLL precisa preservar no XML tudo o que recebeu
+ * no INI. Esta verificação ocorre depois de assinar/validar e antes da rede.
+ */
+function assertNt2026005RoundTrip(xml, documentIni) {
+  const ini = String(documentIni || "");
+  const expectedTp = ini.match(/^tpRegimeIBSCBS\s*=\s*([1-4])\s*$/im)?.[1];
+  const expectedActivities = [...ini.matchAll(/^cAtivSN\s*=\s*(\d{2})\s*$/gim)].map(
+    (match) => match[1],
+  );
+  const expectsTribSn =
+    /^\[gTribSN\d{3}\]\s*$/im.test(ini) ||
+    /^\[gIBSSN\d{3}\]\s*$/im.test(ini) ||
+    /^\[gCBSSN\d{3}\]\s*$/im.test(ini);
+  const missing = [];
+
+  if (
+    expectedTp &&
+    !new RegExp(`<tpRegimeIBSCBS>${expectedTp}</tpRegimeIBSCBS>`, "i").test(xml)
+  ) {
+    missing.push("tpRegimeIBSCBS");
+  }
+  for (const activity of expectedActivities) {
+    if (!new RegExp(`<cAtivSN>${activity}</cAtivSN>`, "i").test(xml)) {
+      missing.push(`cAtivSN=${activity}`);
+    }
+  }
+  if (expectsTribSn && !/<gTribSN>/i.test(xml)) missing.push("gTribSN");
+  if (/^pIBSSN\s*=/im.test(ini) && !/<pIBSSN>/i.test(xml)) missing.push("pIBSSN");
+  if (/^pCBSSN\s*=/im.test(ini) && !/<pCBSSN>/i.test(xml)) missing.push("pCBSSN");
+
+  if (missing.length) {
+    const err = new Error(
+      `[ACBrLib] A biblioteca descartou campos da NT 2026.005 ao converter INI para XML: ${[
+        ...new Set(missing),
+      ].join(", ")}. Atualize a ACBrLib antes de emitir.`,
+    );
+    err.permanente = true;
+    err.motivoFiscal = "ACBR_NT_2026005_INCOMPATIVEL";
+    throw err;
+  }
+}
+
 async function emitirNfceLib(payload) {
   const physical = require("../../runtime/physicalResourceLock");
   const map = require("../../runtime/physicalResourceMap");
@@ -560,6 +603,13 @@ async function emitirViaNativeLib(iniPath, modelo, numeracao) {
 
           stage("validacao_xsd", () => inst.validar());
           log.info("[ACBrLib] NFE_Validar OK");
+
+          stage("roundtrip_nt_2026005", () =>
+            assertNt2026005RoundTrip(
+              String(inst.obterXml(0) || ""),
+              fs.readFileSync(nativeIniPath, "utf8"),
+            ),
+          );
 
           const emissaoTimeoutMs = resolveEmissaoTimeoutMs();
           let resposta;
@@ -2196,6 +2246,7 @@ const exportedDriver = wrapAcbrExports({
   // exportados para teste / diagnóstico DistDFe
   aplicarModeloDfNfeParaDistDfe,
   restaurarModeloDfNfce,
+  assertNt2026005RoundTrip,
 });
 
 // A emissão fiscal pode mudar em runtime pelo configSync. O filho recebe um

@@ -49,8 +49,10 @@ test("resolveQrPrintOpts — ACBr tag e GS(k) usam mesmos defaults", () => {
     assert.strictEqual(q.errorLevel, "M");
     assert.ok(q.moduleSize >= 4 && q.moduleSize <= 8);
     const tag = tagQrCode("https://exemplo.com");
-    assert.ok(tag.includes(`ErrorLevel='${q.errorLevel}'`));
-    assert.ok(tag.includes(`ModuleSize='${q.moduleSize}'`));
+    assert.ok(tag.includes(`<qrcode_error>1</qrcode_error>`));
+    assert.ok(tag.includes(`<qrcode_largura>${q.moduleSize}</qrcode_largura>`));
+    assert.ok(tag.includes("</ce>"), "QR deve usar alinhamento físico central");
+    assert.ok(tag.endsWith("</ae>"), "QR deve restaurar alinhamento à esquerda");
     const buf = core.bytesQrGsK("https://exemplo.com");
     assert.ok(Buffer.isBuffer(buf) && buf.length > 20);
     // Fn 167: … 1d 28 6b 03 00 31 43 <module>

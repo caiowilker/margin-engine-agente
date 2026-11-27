@@ -102,42 +102,65 @@ function packZip(appDir, sourceDirRel, zipRel) {
   } catch {
     /* ignore */
   }
-  const tar = resolveTar();
   const base = path.basename(sourceDirRel);
   const parent = path.dirname(srcAbs);
-  if (tar) {
-    try {
-      execFileSync(tar, ["-a", "-cf", zipAbs, "-C", parent, base], {
-        stdio: "pipe",
-        windowsHide: true,
-      });
-    } catch (err) {
-      // GNU tar antigo / ambiente sem -a: fallback zip(1)
-      try {
-        execFileSync("zip", ["-r", "-q", zipAbs, base], {
-          cwd: parent,
-          stdio: "pipe",
-        });
-      } catch (err2) {
-        throw new Error(
-          `Falha ao criar ${zipRel}: ${err.message}; zip fallback: ${err2.message}`,
-        );
-      }
-    }
-  } else {
+  // GNU tar (Linux/WSL) aceita `-a`, mas não escolhe o formato pelo sufixo:
+  // ele gerava um TAR POSIX chamado *.zip. O tar.exe do Windows conseguia
+  // extrair, porém o fallback Expand-Archive não. Fora do Windows, use zip(1)
+  // explicitamente para que ambos os extratores sejam válidos.
+  if (process.platform !== "win32") {
     try {
       execFileSync("zip", ["-r", "-q", zipAbs, base], {
         cwd: parent,
         stdio: "pipe",
       });
     } catch (err) {
-      throw new Error(
-        `Falha ao criar ${zipRel}: tar.exe ausente e zip fallback falhou: ${err.message}`,
+      throw new Error(`Falha ao criar ZIP real ${zipRel}: ${err.message}`);
+    }
+  } else {
+    const tar = resolveTar();
+    if (tar) {
+      try {
+        execFileSync(tar, ["-a", "-cf", zipAbs, "-C", parent, base], {
+          stdio: "pipe",
+          windowsHide: true,
+        });
+      } catch (err) {
+        throw new Error(
+          `Falha ao criar ${zipRel} com tar.exe: ${err.message}`,
+        );
+      }
+    } else {
+      const ps = resolvePowerShell();
+      if (!ps) {
+        throw new Error(
+          `Falha ao criar ${zipRel}: tar.exe e PowerShell indisponíveis`,
+        );
+      }
+      const srcEsc = srcAbs.replace(/'/g, "''");
+      const zipEsc = zipAbs.replace(/'/g, "''");
+      execFileSync(
+        ps,
+        [
+          "-NoProfile",
+          "-NonInteractive",
+          "-ExecutionPolicy",
+          "Bypass",
+          "-Command",
+          `Compress-Archive -LiteralPath '${srcEsc}' -DestinationPath '${zipEsc}' -Force`,
+        ],
+        { stdio: "pipe", windowsHide: true },
       );
     }
   }
   if (!fs.existsSync(zipAbs) || fs.statSync(zipAbs).size < 1000) {
     throw new Error(`Bundle vazio/inválido: ${zipRel}`);
+  }
+  const magic = fs.readFileSync(zipAbs).subarray(0, 2);
+  if (magic[0] !== 0x50 || magic[1] !== 0x4b) {
+    throw new Error(
+      `Bundle ${zipRel} não é um ZIP válido (assinatura PK ausente)`,
+    );
   }
   return zipAbs;
 }
@@ -172,6 +195,26 @@ function extractZip(appDir, zipRel, destParentRel) {
   const zipAbs = path.join(appDir, zipRel);
   const destParent = path.join(appDir, destParentRel);
   fs.mkdirSync(destParent, { recursive: true });
+  if (process.platform !== "win32") {
+    try {
+      execFileSync("unzip", ["-q", "-o", zipAbs, "-d", destParent], {
+        stdio: "pipe",
+      });
+      return;
+    } catch (zipError) {
+      // Compatibilidade com bundles antigos que eram TAR POSIX com sufixo .zip.
+      try {
+        execFileSync("tar", ["-xf", zipAbs, "-C", destParent], {
+          stdio: "pipe",
+        });
+        return;
+      } catch (tarError) {
+        throw new Error(
+          `Falha ao extrair ${zipRel}: unzip (${zipError.message}); tar legado (${tarError.message})`,
+        );
+      }
+    }
+  }
   const tar = resolveTar();
   if (tar) {
     try {

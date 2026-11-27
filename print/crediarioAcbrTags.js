@@ -7,6 +7,7 @@ const { tagLogoHeader, tagCorte, tagSegundaViaBanner } = require("./acbrTags");
 const { sepEq, sepDash, getThermalCols } = require("./thermalCols");
 const { deveExibirBannerSegundaVia } = require("./segundaVia");
 const { linhasCabecalhoEmpresaTags } = require("./empresaCabecalhoTermico");
+const { centralizar } = require("./cupomContraste");
 
 function tx(v) {
   return toThermalText(v);
@@ -109,13 +110,13 @@ function renderCrediarioTags(rawPayload = {}) {
 
   lines.push(
     sepEq(),
-    `<ce><n>${tx(payload.titulo)}</n></ce>`,
-    "<ce>Comprovante nao fiscal</ce>",
+    centralizar(`<n>${tx(payload.titulo)}</n>`),
+    centralizar("Comprovante nao fiscal"),
     sepEq(),
   );
 
   if (/parcial/i.test(String(payload.titulo || ""))) {
-    lines.push("<ce><n>*** PAGAMENTO PARCIAL ***</n></ce>");
+    lines.push(centralizar("<n>*** PAGAMENTO PARCIAL ***</n>"));
   }
 
   if (payload.clienteNome) {
@@ -151,8 +152,8 @@ function renderCrediarioTags(rawPayload = {}) {
   }
 
   lines.push(sepDash());
-  lines.push("<ce>VALOR RECEBIDO</ce>");
-  lines.push(`<ce><e><n>${fmtR$(payload.valorRecebido)}</n></e></ce>`);
+  lines.push(centralizar("VALOR RECEBIDO"));
+  lines.push(centralizar(`<e><n>${fmtR$(payload.valorRecebido)}</n></e>`));
 
   if (payload.jurosCalculado > 0) {
     lines.push(linhaKV("Juros", fmtR$(payload.jurosCalculado), COLS));
@@ -176,9 +177,9 @@ function renderCrediarioTags(rawPayload = {}) {
 
   lines.push(
     sepEq(),
-    "<ce>Documento nao fiscal</ce>",
-    "<ce>Nao substitui NFC-e / cupom fiscal</ce>",
-    "<ce>Guarde este comprovante</ce>",
+    centralizar("Documento nao fiscal"),
+    centralizar("Nao substitui NFC-e / cupom fiscal"),
+    centralizar("Guarde este comprovante"),
     tagCorte(),
   );
   return lines.filter(Boolean).join("\n") + "\n";

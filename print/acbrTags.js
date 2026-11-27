@@ -8,20 +8,27 @@ const {
   resolveQrPrintOpts,
 } = require("./cupomLayoutShared");
 
+/**
+ * Tags de bloco reconhecidas literalmente por TACBrTagProcessor.
+ *
+ * O ACBrPosPrinter não interpreta atributos XML em <qrcode> ou <barcode>.
+ * Configurações são blocos separados e cada simbologia possui sua própria tag.
+ * Fonte: ACBrConsts.pas + demo oficial ACBrPosPrinter.
+ */
 const BARCODE_TIPOS = {
-  EAN13: "EAN13",
-  EAN8: "EAN8",
-  CODE128: "CODE128",
-  CODE39: "CODE39",
-  CODE93: "CODE93",
-  UPCA: "UPCA",
-  UPCE: "UPCE",
-  ITF: "ITF",
-  CODABAR: "CODABAR",
-  MSI: "MSI",
-  /** PDF417: nem todos os firmwares PosPrinter expõem; tentativa com fallback documentado */
-  PDF417: "PDF417",
+  EAN13: "ean13",
+  EAN8: "ean8",
+  CODE128: "code128",
+  CODE39: "code39",
+  CODE93: "code93",
+  UPCA: "upca",
+  UPCE: "upce",
+  ITF: "inter",
+  CODABAR: "codabar",
+  MSI: "msi",
 };
+
+const QR_ERROR_ACBR = { L: 0, M: 1, Q: 2, H: 3 };
 
 function cfgNum(name, fallback) {
   const v = process.env[name];
@@ -32,11 +39,23 @@ function cfgNum(name, fallback) {
 
 function tagQrCode(content, opts = {}) {
   const q = resolveQrPrintOpts(opts);
-  return `<qrcode Tipo='${q.tipo}' ErrorLevel='${q.errorLevel}' ModuleSize='${q.moduleSize}' Margem='${q.margem}'>${String(content)}</qrcode>`;
+  const error = QR_ERROR_ACBR[q.errorLevel] ?? QR_ERROR_ACBR.M;
+  // </ce> e </ae> são comandos persistentes ESC a 1/0. Diferem do bloco
+  // <ce>texto</ce>, que apenas completa uma única string com espaços.
+  return (
+    `</ce>` +
+    `<qrcode_tipo>${q.tipo}</qrcode_tipo>` +
+    `<qrcode_largura>${q.moduleSize}</qrcode_largura>` +
+    `<qrcode_error>${error}</qrcode_error>` +
+    `<qrcode>${String(content)}</qrcode>` +
+    `</ae>`
+  );
 }
 
 /**
- * QR NFC-e seguro para POS_Imprimir — URLs com "|" usam placeholder BMP (ver qrCodeAcbrBmp.js).
+ * QR NFC-e seguro para POS_Imprimir. O demo oficial do ACBr envia conteúdo
+ * NFC-e com "|" diretamente no bloco <qrcode>; BMP fica apenas como override
+ * explícito para equipamentos homologados com PRINTER_QR_BMP=true.
  */
 function tagQrCodeSeguro(content, opts = {}) {
   const c = String(content || "").trim();
@@ -48,15 +67,21 @@ function tagQrCodeSeguro(content, opts = {}) {
 
 function tagBarcode(tipo, code, opts = {}) {
   const t = String(tipo || "CODE128").toUpperCase();
-  if (!BARCODE_TIPOS[t]) {
-    return null;
-  }
+  const acbrTag = BARCODE_TIPOS[t];
+  if (!acbrTag) return null;
   const altura = opts.altura ?? cfgNum("PRINTER_BARCODE_ALTURA", 50);
   const largura = opts.largura ?? cfgNum("PRINTER_BARCODE_LARGURA", 2);
   const exibeCodigo = opts.exibeCodigo ?? process.env.PRINTER_BARCODE_EXIBE !== "false";
   const content = String(code || "").trim();
   if (!content) return null;
-  return `<barcode Tipo='${t}' Altura='${altura}' Largura='${largura}' ExibeCodigo='${exibeCodigo ? "1" : "0"}'>${content}</barcode>`;
+  return (
+    `</ce>` +
+    `<barra_mostrar>${exibeCodigo ? "1" : "0"}</barra_mostrar>` +
+    `<barra_largura>${largura}</barra_largura>` +
+    `<barra_altura>${altura}</barra_altura>` +
+    `<${acbrTag}>${content}</${acbrTag}>` +
+    `</ae>`
+  );
 }
 
 function tagBarcodeFromSpec(spec) {
@@ -74,9 +99,9 @@ function tagBarcodesList(list) {
 function tagBmp(conteudo, opts = {}) {
   const c = String(conteudo || "").trim();
   if (!c) return null;
-  if (opts.largura) {
-    return `<bmp Largura='${opts.largura}'>${c}</bmp>`;
-  }
+  // TACBrTagProcessor reconhece apenas a tag literal <bmp>. Largura não é
+  // atributo válido; a imagem já deve chegar redimensionada/monocromática.
+  void opts;
   return `<bmp>${c}</bmp>`;
 }
 
@@ -112,7 +137,7 @@ function tagLogoHeader(opts = {}) {
     }
     const size = info.printSize || require("./printerLogoSize").resolveLogoPrintSize(info);
     const bmp = tagLogoArquivo(info.caminhoAbsoluto, { largura: size.bmpLargura });
-    return bmp ? `<ce>${bmp}</ce>\n</linha_simples>\n` : "";
+    return bmp ? `</ce>${bmp}</ae>\n</linha_simples>\n` : "";
   } catch (err) {
     try {
       require("./printerLogo").__test?.setLastSkipReason?.("erro");
@@ -125,7 +150,7 @@ function tagSegundaViaBanner() {
   // Negrito + linhas de respiro — inconfundível em 58/80mm.
   return (
     "</linha_simples>\n" +
-    "<ce><e><n>*** SEGUNDA VIA ***</n></e></ce>\n" +
+    "</ce><e><n>*** SEGUNDA VIA ***</n></e></ae>\n" +
     "</linha_simples>\n"
   );
 }

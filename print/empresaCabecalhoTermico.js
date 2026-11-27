@@ -3,6 +3,7 @@
  * Evita endereço/telefone divergirem entre ACBr (tags) e ESC/POS.
  */
 const { toThermalText, toThermalDoc } = require("../thermalText");
+const { centralizar } = require("./cupomContraste");
 
 function tx(v) {
   return toThermalText(v);
@@ -50,11 +51,11 @@ function linhasCabecalhoEmpresaTags(empresa, cols) {
   const h = resolverCabecalhoEmpresa(empresa);
   const max = Number.isFinite(cols) && cols > 0 ? cols : 48;
   const out = [];
-  if (h.nome) out.push(`<ce><n>${h.nome}</n></ce>`);
-  if (h.cnpj) out.push(`<ce>CNPJ: ${h.cnpj}</ce>`);
-  if (h.endereco) out.push(`<ce>${h.endereco.slice(0, max)}</ce>`);
-  if (h.cidadeUf) out.push(`<ce>${h.cidadeUf.slice(0, max)}</ce>`);
-  if (h.telefone) out.push(`<ce>Tel: ${h.telefone}</ce>`);
+  if (h.nome) out.push(centralizar(`<n>${h.nome}</n>`));
+  if (h.cnpj) out.push(centralizar(`CNPJ: ${h.cnpj}`));
+  if (h.endereco) out.push(centralizar(h.endereco.slice(0, max)));
+  if (h.cidadeUf) out.push(centralizar(h.cidadeUf.slice(0, max)));
+  if (h.telefone) out.push(centralizar(`Tel: ${h.telefone}`));
   return out;
 }
 

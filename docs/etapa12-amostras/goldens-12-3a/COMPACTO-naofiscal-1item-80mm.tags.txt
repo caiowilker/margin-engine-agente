@@ -1,25 +1,23 @@
 </zera>
-<ce>
-<e><n>LOJA DEMO</n></e>
-LOJA DEMO LTDA
-CNPJ: 12.345.678/0001-99
-RUA EXEMPLO, 100
-SAO PAULO - SP
-</ce>
+</ce><e><n>LOJA DEMO</n></e></ae>
+</ce><n>LOJA DEMO LTDA</n></ae>
+</ce><n>CNPJ: 12.345.678/0001-99</n></ae>
+</ce><n>RUA EXEMPLO, 100</n></ae>
+</ce><n>SAO PAULO - SP</n></ae>
 </linha_dupla>
-<ce><n>CUPOM NAO FISCAL</n></ce>
+</ce><n>CUPOM NAO FISCAL</n></ae>
 ================================================
 Nro:                                   PDV123456
 Data:                        13/10/2026 18:00:00
 Operador:                               CAIXA 01
 ------------------------------------------------
-<n>DESCRICAO                     UNIT   TOTAL</n>
+<n>DESCRICAO                         UNIT     TOTAL</n>
 ------------------------------------------------
-01 Produto Teste 1            10,50    10,50
+01  1001 Produto Teste 1         10,50     10,50
 ------------------------------------------------
-<ce><n>TOTAL: R$ 10,50</n></ce>
+</ce><n>TOTAL: R$ 10,50</n></ae>
 ------------------------------------------------
 Pagamento:                     DINHEIRO R$ 10,50
-<ce><n>Obrigado pela preferencia! Volte sempre!</n></ce>
-<ce><n>PDV Margin Engine</n></ce>
+</ce><n>Obrigado pela preferencia! Volte sempre!</n></ae>
+</ce><n>PDV Margin Engine</n></ae>
 </corte_parcial>

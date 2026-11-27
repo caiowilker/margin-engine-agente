@@ -4,6 +4,7 @@
  */
 const { toThermalText } = require("../thermalText");
 const { tagLogoHeader, tagCorte, tagQrCode } = require("./acbrTags");
+const { centralizar } = require("./cupomContraste");
 const { sepEq, sepDash, getThermalCols } = require("./thermalCols");
 const { linhasCabecalhoEmpresaTags } = require("./empresaCabecalhoTermico");
 
@@ -62,21 +63,24 @@ function normalizarCupomPromocionalPayload(raw = {}) {
 function renderUmaVia(payload, COLS) {
   const lines = [tagLogoHeader(payload)];
   lines.push(...linhasCabecalhoEmpresaTags(payload.empresa, COLS));
-  lines.push(sepEq(), "<ce><n>CUPOM DE DESCONTO</n></ce>");
-  if (payload.nome) lines.push(`<ce>${tx(payload.nome).slice(0, COLS)}</ce>`);
+  lines.push(sepEq(), centralizar("<n>CUPOM DE DESCONTO</n>"));
+  if (payload.nome) lines.push(centralizar(tx(payload.nome).slice(0, COLS)));
   lines.push(sepDash());
   for (const l of quebrar(payload.regra, COLS)) {
-    lines.push(`<ce>${l}</ce>`);
+    lines.push(centralizar(l));
   }
-  lines.push("<ce>Use o codigo:</ce>", `<ce><e><n>${tx(payload.codigo)}</n></e></ce>`);
+  lines.push(
+    centralizar("Use o codigo:"),
+    centralizar(`<e><n>${tx(payload.codigo)}</n></e>`),
+  );
   if (payload.link) {
-    lines.push("<ce>" + tagQrCode(payload.link) + "</ce>", "<ce>Aponte a camera para pedir</ce>");
+    lines.push(tagQrCode(payload.link), centralizar("Aponte a camera para pedir"));
   }
-  if (payload.validade) lines.push(`<ce>Valido ate ${tx(payload.validade)}</ce>`);
+  if (payload.validade) lines.push(centralizar(`Valido ate ${tx(payload.validade)}`));
   lines.push(
     sepEq(),
-    "<ce>Apresente no caixa ou digite no cardapio</ce>",
-    "<ce>Documento nao fiscal</ce>",
+    centralizar("Apresente no caixa ou digite no cardapio"),
+    centralizar("Documento nao fiscal"),
     tagCorte(),
   );
   return lines;

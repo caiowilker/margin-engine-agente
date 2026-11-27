@@ -77,13 +77,16 @@ function vendorPosSideDllsAreX64(libDir) {
 }
 
 /**
- * Modelo ACBr efetivo: se Epson-compatível (1) mas side DLL x86, desce para 0 (ppTexto).
+ * Mantém o protocolo configurado independentemente das DLLs opcionais de hook.
+ *
+ * No ACBr, ppEscPosEpson (Modelo=1) instancia TACBrEscPosEpson diretamente.
+ * InterfaceEpsonNF.dll/Hprt*.dll só participam quando a porta é USB:/DLL:
+ * (dtHook). RAW:/TCP:/COM não carregam essas DLLs. Rebaixar RAW para ppTexto
+ * remove ESC a, QR e raster e faz comandos gráficos virarem caracteres no papel.
  */
 function resolveModeloAcbrSeguro(modelo, libDir) {
-  const m = String(modelo == null ? "0" : modelo);
-  if (m !== "1" && m !== "6") return m;
-  if (vendorPosSideDllsAreX64(libDir)) return m;
-  return "0";
+  void libDir;
+  return String(modelo == null ? "0" : modelo);
 }
 
 /** IPv4 dotted decimal (ex.: 192.168.1.50) — rejeita 192168150. */

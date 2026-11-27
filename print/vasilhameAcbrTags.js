@@ -10,6 +10,7 @@ const {
   tagSegundaViaBanner,
   barcodeTagsWithCode39Fallback,
 } = require("./acbrTags");
+const { centralizar } = require("./cupomContraste");
 const { sepEq, sepDash, getThermalCols } = require("./thermalCols");
 const { deveExibirBannerSegundaVia } = require("./segundaVia");
 const { linhasCabecalhoEmpresaTags } = require("./empresaCabecalhoTermico");
@@ -74,8 +75,8 @@ function renderVasilhameTags(rawPayload = {}) {
 
   lines.push(
     sepEq(),
-    "<ce><n>EMPRESTIMO DE VASILHAME</n></ce>",
-    "<ce>Comprovante nao fiscal</ce>",
+    centralizar("<n>EMPRESTIMO DE VASILHAME</n>"),
+    centralizar("Comprovante nao fiscal"),
     sepEq(),
   );
 
@@ -116,9 +117,9 @@ function renderVasilhameTags(rawPayload = {}) {
     // Uma só simbologia CODE128 + texto legível (sem dual CODE39 / QR).
     lines.push(
       sepEq(),
-      "<ce><n>ETIQUETA - COLE NO VASILHAME</n></ce>",
-      `<ce><e><n>${tx(payload.codigoTransacao)}</n></e></ce>`,
-      "<ce>Apresente na devolucao</ce>",
+      centralizar("<n>ETIQUETA - COLE NO VASILHAME</n>"),
+      centralizar(`<e><n>${tx(payload.codigoTransacao)}</n></e>`),
+      centralizar("Apresente na devolucao"),
     );
     const bcOpts = { altura: 64, largura: 2, exibeCodigo: true };
     const bcs = barcodeTagsWithCode39Fallback(
@@ -127,14 +128,14 @@ function renderVasilhameTags(rawPayload = {}) {
       { forceCode128Fail: payload.__forceCode128Fail === true },
     );
     const bc = bcs[0] || tagBarcode("CODE128", payload.codigoTransacao, bcOpts);
-    if (bc) lines.push("<ce>" + bc + "</ce>");
-    lines.push(`<ce><n>${tx(payload.codigoTransacao)}</n></ce>`);
+    if (bc) lines.push(bc);
+    lines.push(centralizar(`<n>${tx(payload.codigoTransacao)}</n>`));
   }
 
   lines.push(
     sepEq(),
-    "<ce>Documento nao fiscal</ce>",
-    "<ce>Nao substitui NFC-e / cupom fiscal</ce>",
+    centralizar("Documento nao fiscal"),
+    centralizar("Nao substitui NFC-e / cupom fiscal"),
     tagCorte(),
   );
   return lines.filter(Boolean).join("\n") + "\n";

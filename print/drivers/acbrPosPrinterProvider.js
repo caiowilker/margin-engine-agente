@@ -437,9 +437,10 @@ module.exports = {
     if (forceSync && runtime.canLoadNativeLib() && !skipAcbrProbe) {
       const logoMod = require("../printerLogo");
       const { tagLogoHeader, tagCorte } = require("../acbrTags");
+      const { centralizar } = require("../cupomContraste");
       const av = logoMod.avaliarExibicaoLogo({ exibirLogo: true });
       const logoTag = tagLogoHeader({ exibirLogo: true });
-      const tags = `</zera>\n${logoTag}<ce>PROBE ACBr OK</ce>\n${tagCorte("partial")}\n`;
+      const tags = `</zera>\n${logoTag}${centralizar("PROBE ACBr OK")}\n${tagCorte("partial")}\n`;
       const t0 = Date.now();
       try {
         await runtime.imprimirTagsNative(tags);

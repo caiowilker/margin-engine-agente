@@ -159,6 +159,39 @@ mais antiga e faltar um export opcional, o bind fica `null` e o agente segue
 
 Defaults: `print/posPrinterIniDefaults.js`.
 
+## Tags: sintaxe literal do ACBr
+
+`TACBrTagProcessor` compara o conteúdo completo entre `<` e `>` com as
+constantes de `ACBrConsts.pas`. Portanto, atributos no estilo XML **não são
+suportados**: `<qrcode Tipo='2'>` e `<barcode Tipo='EAN13'>` não são tags do
+ACBrPosPrinter.
+
+Use os blocos oficiais:
+
+```text
+</ce>
+<qrcode_tipo>2</qrcode_tipo>
+<qrcode_largura>6</qrcode_largura>
+<qrcode_error>1</qrcode_error>
+<qrcode>URL NFC-e com |</qrcode>
+</ae>
+
+<barra_mostrar>1</barra_mostrar>
+<barra_largura>2</barra_largura>
+<barra_altura>50</barra_altura>
+<ean13>7894900011517</ean13>
+```
+
+O demo oficial imprime conteúdo NFC-e com `|` diretamente em `<qrcode>`.
+Converter automaticamente esse conteúdo para `<bmp>` é incorreto para POS80
+genérica: o raster novo `GS ( L` não existe em vários clones e os bytes podem
+ser impressos como caracteres. No agente, BMP para QR é somente opt-in
+(`PRINTER_QR_BMP=true`) após homologação física.
+
+Para centralização real, `</ce>` liga `ESC a 1` e `</ae>` restaura `ESC a 0`.
+O bloco `<ce>texto</ce>` apenas completa uma única string com espaços; não deve
+envolver várias linhas, tags de estilo, QR, barcode ou BMP.
+
 ---
 
 ## Observações de campo
@@ -166,6 +199,9 @@ Defaults: `print/posPrinterIniDefaults.js`.
 - Pré-alocar buffers de saída; se truncar → `POS_UltimoRetorno`
 - Status / `LerInfo` / `PodeLerDaPorta` — limitados ou inválidos em **RAW:**
 - Logo: arquivo **BMP**
+- `InterfaceEpsonNF.dll`/`Hprt*.dll` são hooks opcionais das portas `USB:`/`DLL:`.
+  A arquitetura delas não altera o protocolo `Modelo=1` em `RAW:`, `TCP:` ou
+  `COM`; rebaixar para `Modelo=0` removeria alinhamento, QR e comandos gráficos.
 - TCP: `TCP:IP:PORTA` com pontos no IP (`192.168.1.50`, não `192168150`)
 - Deps: `npm run check:posprinter-deps`
 - Probe DLL (igual NFe): `npm run probe:posprinter` — PE x64 + 42 exports; no Windows também `Inicializar→Nome→Versão→Finalizar`

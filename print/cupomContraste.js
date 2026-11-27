@@ -37,19 +37,26 @@ function destaque(texto) {
   return `<n>${t}</n>`;
 }
 
-/** Centralizado + negrito (ordem correta das tags ACBr). */
+/** Centralização física persistente do ACBr (ESC a 1), restaurando à esquerda. */
+function centralizar(texto) {
+  const t = String(texto ?? "");
+  if (!t) return "";
+  return `</ce>${t}</ae>`;
+}
+
+/** Centralizado + negrito com alinhamento físico ESC/POS (ESC a). */
 function ceDestaque(texto) {
   const t = stripTag("ce", texto);
   if (!t) return "";
-  if (modoContraste() === "alto") return `<ce>${destaque(t)}</ce>`;
-  return `<ce>${destaque(t)}</ce>`;
+  if (modoContraste() === "alto") return centralizar(destaque(t));
+  return centralizar(destaque(t));
 }
 
 /** Cabeçalho da loja — único bloco com expandido + negrito. */
 function cabecalhoLoja(texto) {
   const t = String(texto ?? "");
   if (!t) return "";
-  return `<ce><e><n>${t}</n></e></ce>`;
+  return centralizar(`<e><n>${t}</n></e>`);
 }
 
 /**
@@ -67,13 +74,14 @@ function linhaCorpo(texto) {
 function ceCorpo(texto) {
   const t = stripTag("ce", texto);
   if (!t) return "";
-  return `<ce>${linhaCorpo(t)}</ce>`;
+  return centralizar(linhaCorpo(t));
 }
 
 module.exports = {
   modoContraste,
   corpo,
   destaque,
+  centralizar,
   ceDestaque,
   cabecalhoLoja,
   linhaCorpo,

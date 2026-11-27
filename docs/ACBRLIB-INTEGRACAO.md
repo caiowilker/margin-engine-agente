@@ -1,5 +1,8 @@
 # ACBrLib — Integração nativa no agente
 
+> Para a atualização da Reforma Tributária, consulte também
+> [ACBrLib NFe — NT 2026.005](ACBRLIB-NT-2026-005-RUNTIME.md).
+
 ## Como o driver integra com a ACBrLib
 
 O `acbrLibDriver.js` usa o pacote oficial **`@projetoacbr/acbrlib-nfe-node`**, que encapsula **FFI via koffi** contra a biblioteca nativa C:

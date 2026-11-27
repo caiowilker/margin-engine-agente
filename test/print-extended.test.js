@@ -51,17 +51,20 @@ function test(name, fn) {
   }
 }
 
-test("acbrTags — QR com margem e tipo", () => {
+test("acbrTags — QR usa sintaxe oficial ACBr (blocos separados)", () => {
   const t = tagQrCode("https://x.com", { tipo: "2", margem: 2 });
-  assert.ok(t.includes("<qrcode"));
-  assert.ok(t.includes("Margem='2'"));
+  assert.ok(t.includes("<qrcode_tipo>2</qrcode_tipo>"));
+  assert.ok(t.includes("<qrcode_largura>"));
+  assert.ok(t.includes("<qrcode_error>1</qrcode_error>"));
+  assert.ok(t.includes("<qrcode>https://x.com</qrcode>"));
+  assert.ok(!t.includes("Margem="));
 });
 
 test("acbrTags — barcodes EAN13 EAN8 CODE128", () => {
-  assert.ok(tagBarcode("EAN13", "7894900011517").includes("EAN13"));
-  assert.ok(tagBarcode("EAN8", "96385074").includes("EAN8"));
-  assert.ok(tagBarcode("CODE128", "ABC-123").includes("CODE128"));
-  assert.ok(BARCODE_TIPOS.PDF417);
+  assert.ok(tagBarcode("EAN13", "7894900011517").includes("<ean13>"));
+  assert.ok(tagBarcode("EAN8", "96385074").includes("<ean8>"));
+  assert.ok(tagBarcode("CODE128", "ABC-123").includes("<code128>"));
+  assert.strictEqual(BARCODE_TIPOS.PDF417, undefined);
 });
 
 test("acbrTags — lista barcodes", () => {
@@ -116,7 +119,7 @@ test("danfeTermico — tags NF-e 55", () => {
   });
   assert.ok(tags.includes("DANFE SIMPLIFICADO"));
   assert.ok(tags.includes("<qrcode"));
-  assert.ok(tags.includes("CODE128"));
+  assert.ok(tags.includes("<code128>"));
 });
 
 test("renderPrint — escolhe danfe termico", () => {
@@ -750,7 +753,7 @@ test("printerBootstrap — porta RAW configurada não exige detecção", () => {
   assert.strictEqual(portaEfetivaPrecisaDeteccao(""), true);
 });
 
-test("qrCodeAcbrBmp — URL com pipe usa placeholder e gera BMP", async () => {
+test("qrCodeAcbrBmp — pipe usa QR nativo; BMP somente com opt-in", async () => {
   const {
     qrPrecisaBmp,
     tagQrBmpPlaceholder,
@@ -760,6 +763,10 @@ test("qrCodeAcbrBmp — URL com pipe usa placeholder e gera BMP", async () => {
   } = require("../print/qrCodeAcbrBmp");
   const url =
     "https://portalsped.fazenda.mg.gov.br/portalnfce/sistema/qrcode.xhtml?p=abc|2|1|1|10|hash|1";
+  const prev = process.env.PRINTER_QR_BMP;
+  delete process.env.PRINTER_QR_BMP;
+  assert.strictEqual(qrPrecisaBmp(url), false);
+  process.env.PRINTER_QR_BMP = "true";
   assert.strictEqual(qrPrecisaBmp(url), true);
   assert.strictEqual(tagQrBmpPlaceholder(), QR_BMP_PLACEHOLDER);
   const resolvido = await resolverQrBmpPlaceholders(
@@ -779,6 +786,14 @@ test("qrCodeAcbrBmp — URL com pipe usa placeholder e gera BMP", async () => {
   assert.strictEqual(buf.readUInt32LE(2), buf.length);
   assert.strictEqual(buf.readUInt16LE(28), 1); // 1 bpp
   assert.ok(buf.readInt32LE(18) >= 100); // largura útil para leitura
+  if (prev === undefined) delete process.env.PRINTER_QR_BMP;
+  else process.env.PRINTER_QR_BMP = prev;
+});
+
+test("printerModelMap — DLL hook x86 não rebaixa RAW Epson para ppTexto", () => {
+  const { resolveModeloAcbrSeguro } = require("../print/printerModelMap");
+  assert.strictEqual(resolveModeloAcbrSeguro("1", "/dir/com/hooks-x86"), "1");
+  assert.strictEqual(resolveModeloAcbrSeguro("6", "/dir/com/hooks-x86"), "6");
 });
 
 test("documentosFiscais — resolverDocumentoFiscalLocal retorna null sem dados", () => {

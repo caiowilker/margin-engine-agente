@@ -71,8 +71,8 @@ test("E — banner SEGUNDA VIA expandido + negrito nas tags", () => {
 test("CODE39 fallback forçado (ACBr tags) — CODE128 falha → CODE39", () => {
   const tags = barcodeTagsWithCode39Fallback("VAS01", { altura: 64 }, { forceCode128Fail: true });
   assert.equal(tags.length, 1);
-  assert.match(tags[0], /CODE39/);
-  assert.doesNotMatch(tags[0], /CODE128/);
+  assert.match(tags[0], /<code39>/);
+  assert.doesNotMatch(tags[0], /<code128>/);
 });
 
 test("CODE39 fallback forçado (ESC/POS) — barcodeFn CODE128 throw → CODE39", () => {
@@ -114,8 +114,8 @@ test("vasilhame force CODE128 fail no render → CODE39 na etiqueta", () => {
     codigoTransacao: "VAS01",
     __forceCode128Fail: true,
   });
-  assert.match(tags, /CODE39/);
-  assert.doesNotMatch(tags, /CODE128/);
+  assert.match(tags, /<code39>/);
+  assert.doesNotMatch(tags, /<code128>/);
   assert.match(tags, /<e><n>VAS01<\/n><\/e>/);
 });
 

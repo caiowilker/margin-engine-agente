@@ -34,7 +34,8 @@ function checkPosprinterDeps() {
     else present.push(p);
   }
 
-  // Vendor ESC/POS (Epson/HPRT) — se presentes, precisam ser x64 como a lib principal.
+  // Hooks USB/DLL de fabricante. Não são usados em RAW/TCP/COM e não alteram
+  // o Modelo ESC/POS. Mantemos o diagnóstico apenas para quem selecionar USB:.
   const vendorWrongArch = [];
   for (const name of ["InterfaceEpsonNF.dll", "HprtPrinter.dll", "hprtio.dll"]) {
     const p = path.join(libDir, name);
@@ -81,7 +82,7 @@ function main() {
   console.log(JSON.stringify(report, null, 2));
   if (report.vendorWrongArch && report.vendorWrongArch.length) {
     console.error(
-      "\n[PosPrinter] AVISO: DLLs de fabricante em x86 (32-bit). Remova ou substitua por x64 — senão Modelo Epson falha com -10:",
+      "\n[PosPrinter] AVISO: hooks USB/DLL de fabricante são x86. RAW/TCP/COM não são afetados; para porta USB:/DLL:, substitua por x64:",
     );
     for (const v of report.vendorWrongArch) console.error("  -", v);
   }

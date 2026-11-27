@@ -131,7 +131,7 @@ async function run() {
     assert.ok(tags.includes("</corte"));
   });
 
-  test("renderDanfeTermicoTags — URL com pipe usa placeholder BMP", () => {
+  test("renderDanfeTermicoTags — URL com pipe usa QR nativo ACBr", () => {
     const qr =
       "https://www.nfe.fazenda.gov.br/portal/consultaRecaptcha.aspx?p=abc|2|1";
     const tags = renderDanfeTermicoTags({
@@ -141,9 +141,8 @@ async function run() {
       qrcodeNfe: qr,
       empresa: { nomeFantasia: "LOJA" },
     });
-    const { QR_BMP_PLACEHOLDER } = require("../print/qrCodeAcbrBmp");
-    assert.ok(tags.includes(QR_BMP_PLACEHOLDER));
-    assert.ok(!tags.includes("<qrcode"));
+    assert.ok(tags.includes(`<qrcode>${qr}</qrcode>`));
+    assert.ok(!tags.includes("{{ME_QR_BMP}}"));
   });
 
   test("renderCupomTags — venda cancelada sem bloco fiscal", () => {
@@ -162,7 +161,7 @@ async function run() {
     assert.ok(!tags.includes("DOCUMENTO FISCAL"));
   });
 
-  test("renderCupomTags — NFC-e com URL oficial usa placeholder BMP (pipes quebram ACBr)", () => {
+  test("renderCupomTags — NFC-e com URL oficial usa QR nativo (pipe suportado pelo ACBr)", () => {
     const qrComPipe =
       "https://portalsped.fazenda.mg.gov.br/portalnfce/sistema/qrcode.xhtml?p=31250612343055000183650010000000031287563639|2|1|1|12.50|abc|000001";
     const tags = renderCupomTags({
@@ -174,11 +173,10 @@ async function run() {
       chaveNfe: "35260611222333000181650010000000301025012345",
       qrcodeNfe: qrComPipe,
     });
-    const { QR_BMP_PLACEHOLDER } = require("../print/qrCodeAcbrBmp");
-    assert.ok(tags.includes(QR_BMP_PLACEHOLDER));
-    assert.ok(!tags.includes("<qrcode"));
+    assert.ok(tags.includes(`<qrcode>${qrComPipe}</qrcode>`));
+    assert.ok(!tags.includes("{{ME_QR_BMP}}"));
     assert.ok(tags.includes("Chave de acesso"));
-    assert.ok(tags.includes("<ce>"));
+    assert.ok(tags.includes("</ce>"));
   });
 
   test("renderCupomTags — NFC-e sem QR não inclui tag qrcode", () => {

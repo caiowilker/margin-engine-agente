@@ -69,9 +69,10 @@ test("tagLogoConfig usa fator efetivo ≥ 2", () => {
   assert.ok(t.includes("<logo_fatory>2</logo_fatory>"));
 });
 
-test("tagLogoArquivo com Largura", () => {
+test("tagLogoArquivo usa <bmp> literal (ACBr não aceita atributo Largura)", () => {
   const t = tagLogoArquivo("C:/logo.bmp", { largura: 360 });
-  assert.ok(t.includes("Largura='360'"));
+  assert.ok(!t.includes("Largura="));
+  assert.ok(t.startsWith("<bmp>"));
   assert.ok(t.includes("C:/logo.bmp") || t.includes("logo.bmp"));
 });
 

@@ -18,9 +18,9 @@ const QR_QUIET_ZONE_MODULES = 4;
 function qrPrecisaBmp(content) {
   const s = String(content || "").trim();
   if (!s) return false;
-  if (process.env.PRINTER_QR_BMP === "true") return true;
-  // Pipe é separador de parâmetros no POS_Imprimir — URL NFC-e sempre contém |
-  return s.includes("|");
+  // O demo oficial ACBrPosPrinter imprime NFC-e com "|" diretamente em
+  // <qrcode>. Raster é opt-in porque GS ( L não existe em muitos clones POS80.
+  return String(process.env.PRINTER_QR_BMP || "").toLowerCase() === "true";
 }
 
 function hashConteudo(content) {
@@ -140,7 +140,7 @@ async function resolverQrBmpPlaceholders(tags, payloadOrContent) {
   for (const conteudo of conteudos) {
     if (!out.includes(QR_BMP_PLACEHOLDER)) break;
     const bmpPath = await gerarBmpQrAcbr(conteudo);
-    const bmpTag = `<ce>${tagBmp(bmpPath.replace(/\\/g, "/"))}</ce>`;
+    const bmpTag = `</ce>${tagBmp(bmpPath.replace(/\\/g, "/"))}</ae>`;
     out = out.replace(QR_BMP_PLACEHOLDER, bmpTag);
   }
 

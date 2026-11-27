@@ -10,7 +10,7 @@ const {
   tagCorte,
   tagBarcodesList,
 } = require("./acbrTags");
-const { ceCorpo } = require("./cupomContraste");
+const { centralizar, ceCorpo } = require("./cupomContraste");
 const { resolverQrCodeNfce } = require("./cupomValidate");
 const {
   getThermalCols,
@@ -35,12 +35,12 @@ function renderDanfeTermicoTags(payload) {
   if (logo) lines.push(logo);
   if (require("./segundaVia").deveExibirBannerSegundaVia(payload)) lines.push(tagSegundaViaBanner());
 
-  lines.push("<ce><n>DANFE SIMPLIFICADO NF-e</n></ce>");
-  lines.push("<ce>Documento Auxiliar — via térmica</ce>");
+  lines.push(centralizar("<n>DANFE SIMPLIFICADO NF-e</n>"));
+  lines.push(centralizar("Documento Auxiliar — via térmica"));
   lines.push(sepEq());
 
   const nome = toThermalText(empresa.nomeFantasia || empresa.razaoSocial || "ESTABELECIMENTO");
-  lines.push(`<ce><n>${nome.toUpperCase()}</n></ce>`);
+  lines.push(centralizar(`<n>${nome.toUpperCase()}</n>`));
   if (empresa.cnpj) lines.push(`CNPJ: ${toThermalDoc(empresa.cnpj)}`);
   if (empresa.inscricaoEstadual) {
     lines.push(`IE: ${toThermalDoc(empresa.inscricaoEstadual)}`);
@@ -78,7 +78,11 @@ function renderDanfeTermicoTags(payload) {
 
   const total = Number(payload.total || 0);
   lines.push(sepEq());
-  lines.push(`<ce><n>TOTAL NF-e: R$ ${total.toLocaleString("pt-BR", { minimumFractionDigits: 2 })}</n></ce>`);
+  lines.push(
+    centralizar(
+      `<n>TOTAL NF-e: R$ ${total.toLocaleString("pt-BR", { minimumFractionDigits: 2 })}</n>`,
+    ),
+  );
   lines.push(sepEq());
 
   const chave = String(payload.chaveNfe || payload.chave || "").replace(/\D/g, "");
@@ -104,7 +108,7 @@ function renderDanfeTermicoTags(payload) {
   extras.forEach((t) => lines.push(t));
 
   lines.push("</linha_simples>");
-  lines.push("<ce>Consulte NF-e completa em PDF no painel</ce>");
+  lines.push(centralizar("Consulte NF-e completa em PDF no painel"));
   lines.push(tagCorte());
 
   return lines.join("\n") + "\n";

@@ -159,19 +159,18 @@ test("resolveCupomLayoutProfile — fiscal Compacto BLOQUEADO; liberado mantém 
 });
 
 test("PADRAO — golden tag a tag (ANTES naofiscal + fiscal 80mm)", () => {
+  const updateGoldens = process.env.UPDATE_PRINT_GOLDENS === "true";
   for (const [name, n, opts] of CENARIOS_NAOFISCAL) {
-    const golden = fs.readFileSync(
-      path.join(AMOSTRAS, `ANTES-${name}.tags.txt`),
-      "utf8",
-    );
-    assert.strictEqual(render("PADRAO", n, opts), golden, name);
+    const file = path.join(AMOSTRAS, `ANTES-${name}.tags.txt`);
+    const actual = render("PADRAO", n, opts);
+    if (updateGoldens) fs.writeFileSync(file, actual);
+    else assert.strictEqual(actual, fs.readFileSync(file, "utf8"), name);
   }
   for (const [name, n, opts] of CENARIOS_FISCAL) {
-    const golden = fs.readFileSync(
-      path.join(AMOSTRAS, `ANTES-${name}.tags.txt`),
-      "utf8",
-    );
-    assert.strictEqual(renderFiscal("PADRAO", n, opts), golden, name);
+    const file = path.join(AMOSTRAS, `ANTES-${name}.tags.txt`);
+    const actual = renderFiscal("PADRAO", n, opts);
+    if (updateGoldens) fs.writeFileSync(file, actual);
+    else assert.strictEqual(actual, fs.readFileSync(file, "utf8"), name);
   }
 });
 
@@ -459,7 +458,8 @@ test("reimpressão / contingência / cancelada herdam perfil Compacto", () => {
     vendaCancelada: true,
   });
   assert.ok(tags.includes("Obrigado pela preferencia! Volte sempre!"));
-  assert.ok(tags.includes("{{ME_QR_BMP}}"));
+  assert.ok(tags.includes("<qrcode>"));
+  assert.ok(!tags.includes("{{ME_QR_BMP}}"));
   assert.ok(!tags.includes("Consulta via QR Code"));
   assert.ok(tags.includes("Volumes:"), "fiscal Compacto mantém Volumes");
 });

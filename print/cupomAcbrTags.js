@@ -19,7 +19,14 @@ const {
   tagCorte,
   tagBarcodesList,
 } = require("./acbrTags");
-const { corpo, destaque, ceDestaque, linhaCorpo, ceCorpo } = require("./cupomContraste");
+const {
+  corpo,
+  destaque,
+  ceDestaque,
+  linhaCorpo,
+  ceCorpo,
+  cabecalhoLoja,
+} = require("./cupomContraste");
 const {
   getThermalCols,
   sepEq,
@@ -158,21 +165,23 @@ function renderCupomTags(rawPayload) {
   if (logoHdr) lines.push(logoHdr);
   if (require("./segundaVia").deveExibirBannerSegundaVia(payload)) lines.push(tagSegundaViaBanner());
 
-  lines.push("<ce>");
-  lines.push(`<e><n>${tx((empresa.nomeFantasia || empresa.razaoSocial || "ESTABELECIMENTO").toUpperCase())}</n></e>`);
+  lines.push(
+    cabecalhoLoja(
+      tx((empresa.nomeFantasia || empresa.razaoSocial || "ESTABELECIMENTO").toUpperCase()),
+    ),
+  );
   const fantasia = String(empresa.nomeFantasia || "").trim();
   const razao = String(empresa.razaoSocial || "").trim();
   if (razao && fantasia && fantasia.toUpperCase() !== razao.toUpperCase()) {
-    lines.push(corpo(tx(razao)));
+    lines.push(ceCorpo(tx(razao)));
   }
-  if (empresa.cnpj) lines.push(corpo(`CNPJ: ${toThermalDoc(empresa.cnpj)}`));
+  if (empresa.cnpj) lines.push(ceCorpo(`CNPJ: ${toThermalDoc(empresa.cnpj)}`));
   const end = formatarLinhaEndereco(empresa);
-  if (end) lines.push(corpo(end.slice(0, COLS)));
+  if (end) lines.push(ceCorpo(end.slice(0, COLS)));
   if (empresa.cidade) {
-    lines.push(corpo(tx(`${empresa.cidade}${empresa.uf ? " - " + empresa.uf : ""}`).slice(0, COLS)));
+    lines.push(ceCorpo(tx(`${empresa.cidade}${empresa.uf ? " - " + empresa.uf : ""}`).slice(0, COLS)));
   }
-  if (empresa.telefone) lines.push(corpo(`Tel: ${toThermalDoc(empresa.telefone)}`));
-  lines.push("</ce>");
+  if (empresa.telefone) lines.push(ceCorpo(`Tel: ${toThermalDoc(empresa.telefone)}`));
   lines.push("</linha_dupla>");
 
   lines.push(ceDestaque(isFiscal ? tituloCupomFiscal(payload.chaveNfe) : "CUPOM NAO FISCAL"));
@@ -417,7 +426,7 @@ function renderPaginaTeste() {
   return `</zera>
 </linha_dupla>
 ${tagLogoHeader()}${ceDestaque("TESTE IMPRESSORA")}
-<ce>Margin Engine v${versao}</ce>
+${ceCorpo(`Margin Engine v${versao}`)}
 </linha_simples>
 Driver: ${driver.label || driver.provider || "PosPrinter"}
 Modelo: ${cfg.modelo}
@@ -431,18 +440,18 @@ ${logoLine}
 Texto corpo — Ç Ã Á É Ê Ó Ú ° R$ acentuação UTF-8
 ${destaque("NEGRITO (destaque)")}  <e>EXPANDIDO</e>  <c>CONDENSADO</c>
 </linha_simples>
-<ce>QR Code NFC-e teste</ce>
+${ceCorpo("QR Code NFC-e teste")}
 ${tagQrCodeSeguro("https://marginengine.com.br/teste-impressora")}
 </linha_simples>
-<ce>PIX Copia e Cola teste</ce>
+${ceCorpo("PIX Copia e Cola teste")}
 ${tagQrCodeSeguro("00020126580014br.gov.bcb.pix0136123e4567-e12b-12d1-a456-426655440000")}
 </linha_simples>
-<ce>Codigos de barras</ce>
+${ceCorpo("Codigos de barras")}
 ${tagBarcode("EAN13", "7894900011517") || ""}
 ${tagBarcode("EAN8", "96385074") || ""}
 ${tagBarcode("CODE128", "MARGIN-TESTE-128") || ""}
 </linha_simples>
-<ce>Gaveta + corte parcial abaixo</ce>
+${ceCorpo("Gaveta + corte parcial abaixo")}
 ${tagCorte("partial")}
 `;
 }

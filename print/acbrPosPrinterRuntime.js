@@ -635,7 +635,6 @@ function buildRuntimeValues() {
     portaAcbrValida,
     normalizarPortaAcbr,
     inferirModeloAcbr,
-    resolveModeloAcbrSeguro,
   } = require("./printerModelMap");
 
   // SSOT: INI válido manda. Env só se INI vazio/inválido — nunca misturar host de teste.
@@ -702,26 +701,6 @@ function buildRuntimeValues() {
       "";
     const inferred = inferirModeloAcbr(nomeHint, "", { ignoreEnv: true });
     if (inferred && inferred !== "0") model = inferred;
-  }
-
-  // Side DLLs x86 (InterfaceEpsonNF etc.) quebram Modelo Epson (1) com -10.
-  try {
-    const libPath = resolveLibPath();
-    const libDir = libPath ? path.dirname(libPath) : "";
-    const safe = resolveModeloAcbrSeguro(model, libDir);
-    if (safe !== String(model)) {
-      log.warn(
-        {
-          requested: String(model),
-          effective: safe,
-          metric: "print.modelo_downgrade_x86_side_dll",
-        },
-        "[ACBrPosPrinter] Side DLL x86 detectada — usando Modelo=0 (ppTexto) em vez de Epson",
-      );
-      model = safe;
-    }
-  } catch (_) {
-    /* ignore */
   }
 
   const enc = local?.encoding || process.env.PRINTER_ENCODING || "850";

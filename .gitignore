@@ -59,6 +59,10 @@ C:\\ProgramData/
 *.swo
 *.pfx
 
+# Bundles de instalacao regeneraveis (produzidos pelo pipeline de build)
+/vendor/schemas.zip
+/vendor/schemas.stamp
+
 # Cópias locais de diagnóstico/build preservadas fora do fluxo de release.
 *.off/
 tmp/

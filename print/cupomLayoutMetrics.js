@@ -23,7 +23,7 @@ function visibleLines(tags) {
       out.push({ kind: "blank", text: "" });
       continue;
     }
-    if (t === "{{ME_QR_BMP}}") {
+    if (t === "{{ME_QR_BMP}}" || /<qrcode>[\s\S]*<\/qrcode>/i.test(t)) {
       out.push({ kind: "qr", text: t });
       continue;
     }

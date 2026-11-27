@@ -42,6 +42,9 @@ function contemGrupoUb(ini) {
   return (
     s.includes("[IBSCBS") ||
     s.includes("[gIBSCBS") ||
+    s.includes("[gTribSN") ||
+    s.includes("[gIBSSN") ||
+    s.includes("[gCBSSN") ||
     s.includes("[gCBS") ||
     s.includes("[gIBS]") ||
     s.includes("[gIBSUF") ||
@@ -58,8 +61,12 @@ function isSecaoUb(headerLine) {
     nome === "gIBSUFTot" ||
     nome === "gIBSMunTot" ||
     nome === "gCBSTot" ||
+    nome === "gTribSNTot" ||
     nome.startsWith("IBSCBS") ||
+    nome.startsWith("gTribSN") ||
     nome.startsWith("gIBSCBS") ||
+    nome.startsWith("gIBSSN") ||
+    nome.startsWith("gCBSSN") ||
     nome.startsWith("gIBSUF") ||
     nome.startsWith("gIBSMun") ||
     nome.startsWith("gCBS")

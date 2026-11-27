@@ -20,11 +20,25 @@ vBC=100.00
 pCBS=0.90
 vCBS=0.90
 
+[gTribSN001]
+
+[gIBSSN001]
+pIBSSN=0.10
+vIBSSN=0.10
+
+[gCBSSN001]
+pCBSSN=0.20
+vCBSSN=0.20
+
 [Total]
 vNF=100.00
 
 [IBSCBSTot]
 vBCIBSCBS=100.00
+
+[gTribSNTot]
+vIBSSN=0.10
+vCBSSN=0.20
 `.trim();
 
 test("MARKER de invariante presente", () => {
@@ -35,6 +49,7 @@ test("removerGrupoUb elimina seções IBSCBS", () => {
   assert.equal(policy.contemGrupoUb(INI_COM_UB), true);
   const limpo = policy.removerGrupoUb(INI_COM_UB);
   assert.equal(policy.contemGrupoUb(limpo), false);
+  assert.doesNotMatch(limpo, /gTribSN|gIBSSN|gCBSSN/);
   assert.match(limpo, /\[Total\]/);
   assert.match(limpo, /vNF=100.00/);
 });
