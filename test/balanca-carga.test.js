@@ -103,6 +103,7 @@ test("fluxo completo com simulador MGV → IMPORTADO", async () => {
   const sha = crypto.createHash("sha256").update(body).digest("hex");
   const lote = {
     loteId: "11111111-1111-1111-1111-111111111111",
+    modoEntrega: "PASTA_MONITORADA",
     timeoutImportacaoSeg: 5,
     arquivos: [
       {
@@ -138,6 +139,7 @@ test("simulador nunca importa → TIMEOUT_IMPORTACAO", async () => {
   const body = Buffer.from("x\r\n");
   const lote = {
     loteId: "22222222-2222-2222-2222-222222222222",
+    modoEntrega: "PASTA_MONITORADA",
     timeoutImportacaoSeg: 1,
     arquivos: [
       {
@@ -242,6 +244,7 @@ test("simulador importa parcialmente → TIMEOUT com pendentes", async () => {
   const r = await processarLote(
     {
       loteId: "55555555-5555-5555-5555-555555555555",
+      modoEntrega: "PASTA_MONITORADA",
       timeoutImportacaoSeg: 1,
       arquivos: [
         {
@@ -276,6 +279,7 @@ test("simulador trava arquivo → TIMEOUT_IMPORTACAO", async () => {
   const r = await processarLote(
     {
       loteId: "66666666-6666-6666-6666-666666666666",
+      modoEntrega: "PASTA_MONITORADA",
       timeoutImportacaoSeg: 1,
       arquivos: [
         {
@@ -339,7 +343,7 @@ test("entrega MANUAL → ENTREGUE_SEM_CONFIRMACAO + arquivo em auditoria", async
   assert.match(r.detalhe, /MANUAL/);
 });
 
-test("PASTA com evidencia NENHUMA → ENTREGUE_SEM_CONFIRMACAO", async () => {
+test("PASTA_MONITORADA com evidencia NENHUMA → ENTREGUE_SEM_CONFIRMACAO", async () => {
   const dir = path.join(tmpRoot, "sem-evid");
   fs.mkdirSync(dir, { recursive: true });
   const conteudo = Buffer.from("X\r\n");

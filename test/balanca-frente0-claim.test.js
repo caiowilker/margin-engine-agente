@@ -35,12 +35,13 @@ test("tipoEscrita: snapshot vs incremental", () => {
 test("statusUiDeAck unificado", () => {
   assert.equal(statusUiDeAck("IMPORTADO"), STATUS_UI.CONFIRMADO);
   assert.equal(statusUiDeAck("ENTREGUE"), STATUS_UI.AGUARDANDO_CONFIRMACAO);
-  assert.equal(statusUiDeAck("ENTREGUE_SEM_CONFIRMACAO"), STATUS_UI.AGUARDANDO_CONFIRMACAO);
+  assert.equal(statusUiDeAck("ENTREGUE_SEM_CONFIRMACAO"), STATUS_UI.ENTREGUE_ARQUIVO);
+  assert.equal(statusUiDeAck("FILE_DELIVERED"), STATUS_UI.ENTREGUE_ARQUIVO);
   assert.equal(statusUiDeAck("ERRO"), STATUS_UI.FALHOU);
   assert.equal(statusUiDeAck("DIAGNOSTICO_OK"), STATUS_UI.FALHOU);
 });
 
-test("claim grava ITENSMGV+DEPTO+ARQSOK flat na pastaCarga → IMPORTADO após .BAK", async () => {
+test("PASTA_MONITORADA grava ITENSMGV+DEPTO+ARQSOK → IMPORTADO após .BAK", async () => {
   const pasta = tmpDir();
   const sim = iniciarSimuladorMgv(pasta, { delayMs: 60, modo: "ok" });
   const cfg = {
@@ -49,11 +50,11 @@ test("claim grava ITENSMGV+DEPTO+ARQSOK flat na pastaCarga → IMPORTADO após .
     timeoutImportacaoSeg: 5,
     intervaloPollingBakMs: 40,
     evidenciaEstrategia: "ARQUIVO_RENOMEADO_BAK",
-    modoEntrega: "PASTA",
+    modoEntrega: "PASTA_MONITORADA",
   };
   const lote = {
     loteId: "lote-prod-1",
-    modoEntrega: "PASTA",
+    modoEntrega: "PASTA_MONITORADA",
     usaIncremental: false,
     arquivos: [
       arquivoFake("ITENSMGV.TXT", "ITEM1"),
@@ -72,4 +73,34 @@ test("claim grava ITENSMGV+DEPTO+ARQSOK flat na pastaCarga → IMPORTADO após .
   assert.equal(r.status, "IMPORTADO", r.detalhe);
   assert.ok(fs.existsSync(path.join(pasta, "ITENSMGV.TXT.BAK")) || !fs.existsSync(path.join(pasta, "ITENSMGV.TXT")));
   assert.equal(fs.existsSync(path.join(pasta, "_margin_balanca_manual")), false);
+});
+
+test("PASTA encerra na escrita mesmo com evidência BAK legada", async () => {
+  const pasta = tmpDir();
+  const cfg = {
+    pastaCarga: pasta,
+    encoding: "windows-1252",
+    timeoutImportacaoSeg: 5,
+    intervaloPollingBakMs: 40,
+    evidenciaEstrategia: "ARQUIVO_RENOMEADO_BAK",
+    modoEntrega: "PASTA_MONITORADA",
+  };
+  const lote = {
+    loteId: "lote-pasta-manual-1",
+    modoEntrega: "PASTA",
+    evidenciaEstrategia: "ARQUIVO_RENOMEADO_BAK",
+    usaIncremental: false,
+    arquivos: [
+      arquivoFake("ITENSMGV.TXT", "ITEM1"),
+      arquivoFake("ARQSOK.TXT", ""),
+    ],
+  };
+
+  const r = await processarLote(lote, cfg);
+
+  assert.equal(r.status, "ENTREGUE_SEM_CONFIRMACAO", r.detalhe);
+  assert.deepEqual(r.evidenciasBak, []);
+  assert.ok(fs.existsSync(path.join(pasta, "ITENSMGV.TXT")));
+  assert.ok(fs.existsSync(path.join(pasta, "ARQSOK.TXT")));
+  assert.equal(fs.existsSync(path.join(pasta, "_margin_orphan")), false);
 });

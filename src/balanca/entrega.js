@@ -120,6 +120,23 @@ async function entregarPastaMonitorada(lote, cfg, arquivos, hooks = {}) {
   };
 }
 
+/**
+ * Entrega final em pasta, sem inferir como o software da balança fará a importação.
+ *
+ * MGV6/MGV7 podem estar em modo automático ou manual. Portanto, PASTA encerra
+ * quando a escrita atômica termina; somente PASTA_MONITORADA pode aguardar .BAK.
+ * A estratégia recebida do backend é deliberadamente sobrescrita para que uma
+ * configuração legada ARQUIVO_RENOMEADO_BAK não converta entrega válida em timeout.
+ */
+async function entregarPasta(lote, cfg, arquivos, hooks = {}) {
+  return entregarPastaMonitorada(
+    { ...lote, evidenciaEstrategia: "NENHUMA" },
+    cfg,
+    arquivos,
+    hooks,
+  );
+}
+
 async function entregarGatilhoPorData(lote, cfg, arquivos, hooks = {}) {
   const base = await entregarPastaMonitorada(
     { ...lote, evidenciaEstrategia: "NENHUMA" },
@@ -246,6 +263,7 @@ function quarentenarPorRegex(pasta, regex, msgOk) {
 }
 
 module.exports = {
+  entregarPasta,
   entregarPastaMonitorada,
   entregarGatilhoPorData,
   entregarManual,

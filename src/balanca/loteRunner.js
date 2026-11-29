@@ -8,6 +8,7 @@ const { validarSha256, escreverAtomico, ordenarArquivos } = require("./atomicWri
 const { efetivar } = require("./config");
 const { processarLoteWs } = require("./wsRunner");
 const {
+  entregarPasta,
   entregarPastaMonitorada,
   entregarGatilhoPorData,
   entregarManual,
@@ -71,8 +72,12 @@ async function processarLote(lote, cfg, hooks = {}) {
       resultado = await entregarManual(lote, cfgEfetivo, arquivos);
     } else if (modoEntrega === "PASTA_GATILHO_POR_DATA") {
       resultado = await entregarGatilhoPorData(lote, cfgEfetivo, arquivos, hooks);
-    } else {
+    } else if (modoEntrega === "PASTA") {
+      resultado = await entregarPasta(lote, cfgEfetivo, arquivos, hooks);
+    } else if (modoEntrega === "PASTA_MONITORADA") {
       resultado = await entregarPastaMonitorada(lote, cfgEfetivo, arquivos, hooks);
+    } else {
+      throw new Error(`Modo de entrega de balança não suportado: ${modoEntrega}`);
     }
     if (temIncremental(arquivos) && (resultado.status === "ENTREGUE" || resultado.status === "IMPORTADO"
         || resultado.status === "ENTREGUE_SEM_CONFIRMACAO")) {
