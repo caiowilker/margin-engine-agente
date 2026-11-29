@@ -30,7 +30,7 @@
     "test:fiscal": "node test/fiscal-hardening.test.js",
     "test:production": "node test/fiscal-production.test.js",
     "test:chaos": "node test/fiscal-chaos.test.js",
-    "test:contract": "node test/contract.test.js",
+    "test:contract": "node --test test/agent-token-guard.test.js && node test/contract.test.js",
     "test:fiscal-driver": "node test/fiscal-driver.test.js",
     "test:fiscal-parity": "node test/acbr-provider-parity.test.js",
     "test:fiscal-local-config": "node test/fiscal-local-config.test.js",

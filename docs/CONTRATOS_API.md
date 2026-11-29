@@ -26,7 +26,8 @@ Legenda de compatibilidade:
 Headers: Content-Type: application/json, X-Agent-Token (se ativado), X-Correlation-Id
 Body: CupomFiscal + { numeroVenda, correlationId }
   — itens[], empresa (DadosEmpresa), pagamentos via formaPagamento/total, cpfCliente?, nomeCliente?, operador
-  — caixaId não vai no body; roteamento multi-caixa usa getAgenteUrl(caixaId) na URL base
+  — caixaId não vai no body; o front roteia pelo dispositivo vinculado à URL e envia
+    `X-Pdv-Dispositivo-Id`. O agente recusa dispositivo divergente com HTTP 409.
 ```
 
 **Response 200 (assíncrono — padrão):**

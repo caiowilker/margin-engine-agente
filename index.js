@@ -932,6 +932,7 @@ const corsMiddleware = cors({
     "Content-Type",
     "Authorization",
     "X-Agent-Token",
+    "X-Pdv-Dispositivo-Id",
     "X-Correlation-Id",
     "X-Fiscal-Sync",
   ],
@@ -949,7 +950,7 @@ function privateNetworkHeaders(req, res, next) {
   res.setHeader("Access-Control-Allow-Origin", req.headers.origin || "*");
   res.setHeader(
     "Access-Control-Allow-Headers",
-    "Content-Type, Authorization, X-Agent-Token, X-Correlation-Id, X-Fiscal-Sync",
+    "Content-Type, Authorization, X-Agent-Token, X-Pdv-Dispositivo-Id, X-Correlation-Id, X-Fiscal-Sync",
   );
   res.setHeader("Access-Control-Allow-Methods", "GET, HEAD, PUT, PATCH, POST, DELETE, OPTIONS");
   if (req.method === "OPTIONS") {
@@ -1037,15 +1038,19 @@ function exigirAgentToken(req, res, next) {
     (process.env.AGENT_TOKEN_REQUIRED || "false").toLowerCase() === "true" ||
     !!cfg.agentToken ||
     !!cfg.ativado;
-  if (!obrigatorio) return next();
   const recebido =
     req.headers["x-agent-token"] ||
     req.query?.agentToken ||
     req.query?.token;
-  if (recebido && cfg.agentToken && recebido === cfg.agentToken) return next();
-  return res.status(401).json({
-    erro: "Token do agente ausente ou inválido. Reative o terminal pelo painel para sincronizar o token.",
+  const { validarAcessoAgente } = require("./agentTokenGuard");
+  const falha = validarAcessoAgente({
+    config: cfg,
+    obrigatorio,
+    token: recebido,
+    dispositivoEsperado: req.headers["x-pdv-dispositivo-id"],
   });
+  if (falha) return res.status(falha.status).json(falha.body);
+  return next();
 }
 
 // ─────────────────────────────────────────────────────────────────────────────
@@ -2608,14 +2613,28 @@ function iniciarServidor() {
     const syncCode = req.query.syncCode || req.headers["x-sync-code"];
     if (syncCode) {
       const token = authSync.consumeSyncCode(String(syncCode));
-      if (token) return res.json({ agentToken: token });
+      if (token) {
+        const cfg = await lerConfig();
+        if (token !== cfg.agentToken) {
+          return res.status(401).json({ erro: "Código de sincronização obsoleto após reativação." });
+        }
+        return res.json({
+          agentToken: token,
+          dispositivoId: cfg.dispositivoId || null,
+          tenantId: cfg.tenantId || null,
+        });
+      }
       return res.status(401).json({ erro: "Código de sincronização inválido ou expirado." });
     }
     const cfg = await lerConfig();
     if (!cfg.ativado || !cfg.agentToken) {
       return res.status(404).json({ erro: "Agente não ativado ou sem token." });
     }
-    res.json({ agentToken: cfg.agentToken });
+    res.json({
+      agentToken: cfg.agentToken,
+      dispositivoId: cfg.dispositivoId || null,
+      tenantId: cfg.tenantId || null,
+    });
   });
 
   app.post("/auth/exchange-sync", privateNetworkHeaders, (req, res) => {
@@ -2625,7 +2644,15 @@ function iniciarServidor() {
     if (!token) {
       return res.status(401).json({ erro: "Código de sincronização inválido ou expirado." });
     }
-    res.json({ agentToken: token });
+    const cfg = lerConfigSync();
+    if (token !== cfg.agentToken) {
+      return res.status(401).json({ erro: "Código de sincronização obsoleto após reativação." });
+    }
+    res.json({
+      agentToken: token,
+      dispositivoId: cfg.dispositivoId || null,
+      tenantId: cfg.tenantId || null,
+    });
   });
 
   // ── Ativação ─────────────────────────────────────────────────────────────────
@@ -2702,6 +2729,7 @@ function iniciarServidor() {
         pdvNome: dados.pdvNome,
         tenantId: dados.tenantId,
         agentToken,
+        dispositivoId: novoConfig.dispositivoId,
         syncCode,
         reinicioLanAgendado: !!needsLanRebind,
       });
