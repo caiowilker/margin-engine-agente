@@ -2217,6 +2217,45 @@ function iniciarServidor() {
     }
   });
 
+  /** Prévia somente leitura após importar XML autorizado; não reserva nNF. */
+  app.get("/config/fiscal/numeracao", privateNetworkHeaders, exigirAgentToken, (req, res) => {
+    try {
+      const cnpj = String(req.query.cnpj || "").replace(/\D/g, "");
+      if (!/^\d{14}$/.test(cnpj)) return res.status(400).json({ erro: "CNPJ do emitente inválido" });
+      const local = require("./fiscalLocalConfig").ler();
+      const numeracao = require("./fiscalNumeracao");
+      const fila = require("./filaFiscal");
+      numeracao.limparCacheScanXml();
+      const item = (modelo, serie) => {
+        const ultimoXml = numeracao.maiorNumeroXmlCanonico(String(serie), modelo, {
+          cnpjEmitente: cnpj,
+          tpAmb: local.tpAmb,
+        });
+        const ultimoLocal = numeracao.consultarUltimo(String(serie), modelo);
+        const maiorJob = Math.max(
+          fila.maiorNumeroNfeSerie(String(serie), modelo),
+          fila.maiorNumeroReservadoAberto(String(serie), modelo),
+        );
+        return {
+          modelo,
+          serie,
+          ultimoXml,
+          ultimoLocal,
+          maiorJob,
+          proximoEstimado: Math.max(ultimoXml, ultimoLocal, maiorJob) + 1,
+        };
+      };
+      return res.json({
+        cnpj,
+        ambiente: local.ambienteSefaz,
+        nfce: item("65", local.serieNfce),
+        nfe: item("55", local.serieNfe55),
+      });
+    } catch (e) {
+      return res.status(500).json({ erro: e.message || "Erro ao conferir numeração fiscal" });
+    }
+  });
+
   /** Grava config fiscal local (certificado, ambiente, CSC) — persiste acbrlib.ini + .env */
   app.put("/config/fiscal", privateNetworkHeaders, exigirAgentToken, async (req, res) => {
     try {

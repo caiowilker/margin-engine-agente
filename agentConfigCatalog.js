@@ -6,6 +6,8 @@ const CHAVES_SSOT_LOCAL = new Set([
   "emissaoFiscal",
   "ambienteSefaz",
   "nfeUf",
+  "nfeSerie",
+  "nfeSerie55",
 ]);
 
 /**

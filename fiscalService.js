@@ -829,10 +829,16 @@ function reservarNumeracaoJob(payload, job) {
   const modelo = isNfe55 ? fiscalNumeracao.MODELO_NFE : fiscalNumeracao.MODELO_NFCE;
   const serie = payload.serieNfe
     || (isNfe55 ? fiscalNumeracao.SERIE_NFE_55 : fiscalNumeracao.SERIE_PADRAO);
-  // XML canônico (acbr/xml) é fonte de verdade; backup não entra na numeração.
+  // XML autorizado importado em acbr/xml eleva a base local da mesma empresa/modelo/série.
   const maxAutorizadoDb = filaFiscal.maiorNumeroNfeSerie(serie, modelo);
   const pisoNumero = Math.max(maxAutorizadoDb, filaFiscal.maiorNumeroReservadoAberto(serie, modelo));
-  const maxXml = fiscalNumeracao.bootstrapDesdeXmlCanonicos(serie, modelo, { pisoNumero });
+  const cnpjEmitente = payload.empresa?.cnpj || payload.cnpj || null;
+  const tpAmb = require("./fiscalLocalConfig").ler().tpAmb;
+  const maxXml = fiscalNumeracao.bootstrapDesdeXmlCanonicos(serie, modelo, {
+    pisoNumero,
+    cnpjEmitente,
+    tpAmb,
+  });
   if (maxXml === 0) {
     const ultimo = fiscalNumeracao.consultarUltimo(serie, modelo);
     if (pisoNumero > ultimo) {

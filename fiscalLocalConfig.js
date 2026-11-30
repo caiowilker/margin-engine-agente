@@ -344,6 +344,12 @@ function ler() {
     "MG";
 
   const emissaoFiscal = lerEmissaoFiscalRuntime();
+  const lerSerie = (valor, fallback) => {
+    const numero = Number(valor);
+    return Number.isInteger(numero) && numero >= 1 && numero <= 889 ? numero : fallback;
+  };
+  const serieNfce = lerSerie(env.NFE_SERIE || process.env.NFE_SERIE, 1);
+  const serieNfe55 = lerSerie(env.NFE_SERIE_55 || process.env.NFE_SERIE_55, serieNfce);
   const authority = (() => {
     try {
       return require("./fiscalConfigAuthority").obterStatus();
@@ -358,6 +364,8 @@ function ler() {
     tpAmb: ambienteToTpAmb(ambienteSefaz),
     uf,
     emissaoFiscal,
+    serieNfce,
+    serieNfe55,
     atualizadoEm: authority.localAuthorityAt || null,
     certificado: {
       arquivo: certArquivo,
@@ -438,6 +446,15 @@ async function salvar(updates) {
       raw = upsertIniKey(raw, sec, "UF", uf);
     }
     envPatch.NFE_UF = uf;
+  }
+
+  for (const [campo, chave] of [["serieNfce", "NFE_SERIE"], ["serieNfe55", "NFE_SERIE_55"]]) {
+    if (updates[campo] == null) continue;
+    const serie = Number(updates[campo]);
+    if (!Number.isInteger(serie) || serie < 1 || serie > 889) {
+      throw new Error(`${campo} deve ser uma série válida de 1 a 889 para emissão pelo contribuinte`);
+    }
+    envPatch[chave] = String(serie);
   }
 
   if (updates.certificadoArquivo != null) {

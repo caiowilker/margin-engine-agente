@@ -95,6 +95,19 @@ async function run() {
     assert.strictEqual(cfg.ambienteLib, "1");
   });
 
+  await test("séries 65 e 55 ficam independentes e entram em vigor sem reiniciar", async () => {
+    const numeracao = require("../fiscalNumeracao");
+    await fiscalLocalConfig.salvar({ serieNfce: 1, serieNfe55: 2 });
+    assert.match(fs.readFileSync(ENV, "utf8"), /^NFE_SERIE=1$/m);
+    assert.match(fs.readFileSync(ENV, "utf8"), /^NFE_SERIE_55=2$/m);
+    const cfg = fiscalLocalConfig.ler();
+    assert.strictEqual(cfg.serieNfce, 1);
+    assert.strictEqual(cfg.serieNfe55, 2);
+    assert.strictEqual(numeracao.SERIE_PADRAO, "1");
+    assert.strictEqual(numeracao.SERIE_NFE_55, "2");
+    await assert.rejects(() => fiscalLocalConfig.salvar({ serieNfe55: 999 }), /serieNfe55/);
+  });
+
   await test("ambienteToTpAmb", () => {
     assert.strictEqual(fiscalLocalConfig.ambienteToTpAmb("producao"), "1");
     assert.strictEqual(fiscalLocalConfig.ambienteToTpAmb("homologacao"), "2");

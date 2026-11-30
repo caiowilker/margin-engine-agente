@@ -4,8 +4,12 @@ const fs = require("fs");
 const { getDirectoryManager } = require("./runtime/directoryManager");
 
 const MODELO_NFCE = "65";
-const SERIE_PADRAO = process.env.NFE_SERIE || "1";
-const SERIE_NFE_55 = process.env.NFE_SERIE_55 || SERIE_PADRAO;
+const serieValida = (valor, fallback) => {
+  const numero = Number(valor);
+  return Number.isInteger(numero) && numero >= 1 && numero <= 889 ? String(numero) : fallback;
+};
+const seriePadrao = () => serieValida(process.env.NFE_SERIE, "1");
+const serieNfe55 = () => serieValida(process.env.NFE_SERIE_55, seriePadrao());
 
 let db = null;
 let sqliteUnavailable = false;
@@ -83,11 +87,11 @@ function init() {
 }
 
 function normalizarSerie(serie) {
-  const s = String(serie || SERIE_PADRAO).replace(/\D/g, "") || "1";
+  const s = String(serie || seriePadrao()).replace(/\D/g, "") || "1";
   return s.slice(0, 3);
 }
 
-function reservarProximoNumero(serie = SERIE_PADRAO, modelo = MODELO_NFCE) {
+function reservarProximoNumero(serie = seriePadrao(), modelo = MODELO_NFCE) {
   const conn = init();
   const disp = resolveDispositivoId();
   if (!conn) {
@@ -141,10 +145,9 @@ function sincronizarNumeroAutorizado(serie, numeroRetornado, modelo = MODELO_NFC
     definirUltimoNumeroInterno(conn, s, mod, disp, n);
   });
   sync();
-  elevarMaxXmlEmCache(s, mod, n);
 }
 
-/** Define ultimo_numero (sobe ou desce) — usado quando acbr/xml é fonte de verdade. */
+/** Eleva o último número sem permitir retrocesso do contador local. */
 function definirUltimoNumero(serie, numero, modelo = MODELO_NFCE) {
   const n = parseInt(String(numero || "").replace(/\D/g, ""), 10);
   if (!Number.isFinite(n) || n < 0) return;
@@ -165,7 +168,7 @@ function definirUltimoNumeroInterno(conn, serie, modelo, dispositivoId, numero) 
       `INSERT INTO nfce_numeracao (serie, modelo, dispositivo_id, ultimo_numero, atualizado_em)
        VALUES (?, ?, ?, ?, datetime('now'))
        ON CONFLICT(serie, modelo, dispositivo_id) DO UPDATE SET
-         ultimo_numero = excluded.ultimo_numero,
+         ultimo_numero = MAX(nfce_numeracao.ultimo_numero, excluded.ultimo_numero),
          atualizado_em = datetime('now')`,
     )
     .run(serie, modelo, dispositivoId, numero);
@@ -175,7 +178,7 @@ function definirUltimoNumeroInterno(conn, serie, modelo, dispositivoId, numero) 
  * Após cStat 539, alinha o contador local ao nNF já registrado na SEFAZ (chave do erro).
  * Evita reutilizar números ocupados com outra chave de acesso.
  */
-function sincronizarNumeroDuplicidade539(chave, serie = SERIE_PADRAO, modelo = MODELO_NFCE) {
+function sincronizarNumeroDuplicidade539(chave, serie = seriePadrao(), modelo = MODELO_NFCE) {
   const fiscalRetry = require("./fiscalRetry");
   const parsed = fiscalRetry.extrairNumeroSerieDaChave(chave);
   if (!parsed?.numero) return null;
@@ -187,7 +190,7 @@ function sincronizarNumeroDuplicidade539(chave, serie = SERIE_PADRAO, modelo = M
   return parsed.numero;
 }
 
-function consultarUltimo(serie = SERIE_PADRAO, modelo = MODELO_NFCE) {
+function consultarUltimo(serie = seriePadrao(), modelo = MODELO_NFCE) {
   const conn = init();
   if (!conn) return 0;
   const s = normalizarSerie(serie);
@@ -201,87 +204,42 @@ function consultarUltimo(serie = SERIE_PADRAO, modelo = MODELO_NFCE) {
   return row?.ultimo_numero || 0;
 }
 
-/**
- * Varredura recursiva de acbr/xml custa O(histórico da loja) — rodava a cada nota.
- * Cache curto por diretório+série+modelo; autorizações deste processo elevam o valor
- * (sincronizarNumeroAutorizado), então o cache nunca fica abaixo do que este agente emitiu.
- */
-const XML_SCAN_TTL_MS = 5 * 60_000;
-const xmlScanCache = new Map();
-
-function chaveScanXml(xmlDir, serie, modelo) {
-  return `${xmlDir}|${serie}|${modelo}`;
-}
-
-function elevarMaxXmlEmCache(serie, modelo, numero) {
-  for (const [key, entry] of xmlScanCache) {
-    if (key.endsWith(`|${serie}|${modelo}`) && numero > entry.max) entry.max = numero;
-  }
-}
-
 function limparCacheScanXml() {
-  xmlScanCache.clear();
+  require("./fiscalXmlNumeracao").limparCacheXml();
 }
 
-/** Maior nNF com procNFe em acbr/xml para série+modelo (modelo vem da chave, pos. 21-22). */
-function maiorNumeroXmlCanonico(serie, modelo) {
+/** Maior nNF autorizado em acbr/xml para emitente, ambiente, série e modelo. */
+function maiorNumeroXmlCanonico(serie, modelo, { cnpjEmitente, tpAmb } = {}) {
   const { PATHS } = require("./marginPaths");
   const xmlDir = PATHS?.xml;
   if (!xmlDir || !fs.existsSync(xmlDir)) return 0;
-  const key = chaveScanXml(xmlDir, serie, modelo);
-  const hit = xmlScanCache.get(key);
-  if (hit && Date.now() - hit.at < XML_SCAN_TTL_MS) return hit.max;
-  const max = varrerMaiorNumeroXml(xmlDir, serie, modelo);
-  xmlScanCache.set(key, { max, at: Date.now() });
-  return max;
+  const cnpj = String(cnpjEmitente || "").replace(/\D/g, "");
+  if (!/^\d{14}$/.test(cnpj)) return 0;
+  return require("./fiscalXmlNumeracao").maiorNumeroXml(xmlDir, {
+    cnpj,
+    serie,
+    modelo,
+    tpAmb,
+  });
 }
 
 /**
- * Alinha contador local ao maior nNF com XML autorizado em acbr/xml (não usa backup).
- * Backup é cópia de arquivos já salvos — não reflete numeração SEFAZ sozinha.
+ * Alinha contador local ao maior nNF com protocolo autorizado em acbr/xml.
+ * O contador SQLite e os jobs abertos jamais retrocedem após a importação.
  * `pisoNumero`: números já autorizados no índice SQLite ou presos em jobs abertos
  * (INCERTO/PROCESSANDO…) — rebaixar abaixo disso reemitiria um nNF possivelmente na SEFAZ.
  */
-function bootstrapDesdeXmlCanonicos(serie = SERIE_PADRAO, modelo = MODELO_NFCE, { pisoNumero = 0 } = {}) {
+function bootstrapDesdeXmlCanonicos(serie = seriePadrao(), modelo = MODELO_NFCE, { pisoNumero = 0, cnpjEmitente, tpAmb } = {}) {
   const s = normalizarSerie(serie);
   const mod = String(modelo || MODELO_NFCE);
-  const maxNum = maiorNumeroXmlCanonico(s, mod);
+  const maxNum = maiorNumeroXmlCanonico(s, mod, { cnpjEmitente, tpAmb });
   const piso = Number.isFinite(pisoNumero) && pisoNumero > 0 ? pisoNumero : 0;
 
   if (maxNum > 0) {
-    const alvo = Math.max(maxNum, piso);
     const ultimo = consultarUltimo(s, mod);
-    if (alvo !== ultimo) definirUltimoNumero(s, alvo, mod);
+    const alvo = Math.max(maxNum, piso, ultimo);
+    if (alvo > ultimo) definirUltimoNumero(s, alvo, mod);
   }
-  return maxNum;
-}
-
-function varrerMaiorNumeroXml(xmlDir, s, modelo) {
-  const fiscalRetry = require("./fiscalRetry");
-  let maxNum = 0;
-  const visit = (dir) => {
-    let entries;
-    try {
-      entries = fs.readdirSync(dir, { withFileTypes: true });
-    } catch (_) {
-      return;
-    }
-    for (const ent of entries) {
-      const full = path.join(dir, ent.name);
-      if (ent.isDirectory()) {
-        visit(full);
-        continue;
-      }
-      if (!/procNFe\.xml$/i.test(ent.name)) continue;
-      const chave = ent.name.match(/^(\d{44})/)?.[1];
-      if (!chave || chave.substring(20, 22) !== modelo) continue;
-      const parsed = fiscalRetry.extrairNumeroSerieDaChave(chave);
-      if (!parsed?.numero) continue;
-      if (parsed.serie && normalizarSerie(parsed.serie) !== s) continue;
-      if (parsed.numero > maxNum) maxNum = parsed.numero;
-    }
-  };
-  visit(xmlDir);
   return maxNum;
 }
 
@@ -291,12 +249,13 @@ module.exports = {
   sincronizarNumeroAutorizado,
   sincronizarNumeroDuplicidade539,
   bootstrapDesdeXmlCanonicos,
+  maiorNumeroXmlCanonico,
   limparCacheScanXml,
   definirUltimoNumero,
   consultarUltimo,
   resolveDispositivoId,
-  SERIE_PADRAO,
-  SERIE_NFE_55,
+  get SERIE_PADRAO() { return seriePadrao(); },
+  get SERIE_NFE_55() { return serieNfe55(); },
   MODELO_NFCE,
   MODELO_NFE: "55",
 };
