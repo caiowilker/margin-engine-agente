@@ -30,6 +30,10 @@ RSYNC_EXCLUDES=(
   --exclude '/data'
   --exclude daemon
   --exclude .env
+  --exclude '*.pfx'
+  --exclude '*.p12'
+  --exclude '*.pem'
+  --exclude '*.key'
   --exclude test
   --exclude homolog-acbrlib
   --exclude .git
@@ -70,6 +74,18 @@ for stale in tmp dist .cursor; do
     rm -rf -- "$target"
   fi
 done
+
+# Certificados locais podem ter sido copiados por versões antigas do sync.
+# Nunca devem entrar no payload distribuído. Não tocar no repo de origem.
+while IFS= read -r -d '' secret; do
+  target="$(realpath -m "$secret")"
+  if [[ "$target" != "$APP_DEST/"* ]]; then
+    echo "ERRO: certificado fora do build — $target" >&2
+    exit 1
+  fi
+  rm -f -- "$secret"
+done < <(find "$APP_DEST" -path "$APP_DEST/node_modules" -prune -o -type f \
+  \( -iname '*.pfx' -o -iname '*.p12' -o -iname '*.pem' -o -iname '*.key' \) -print0)
 
 echo "==> Copiando scripts de build Windows"
 cp "$AGENT_ROOT/pdv-agente-installer.iss" "$BUILD_ROOT/pdv-agente-installer.iss"

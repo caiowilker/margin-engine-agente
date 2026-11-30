@@ -8,6 +8,10 @@ const path = require("path");
 
 const agentRoot = path.resolve(__dirname, "..");
 const workspaceRoot = path.dirname(agentRoot);
+// Release pode usar um worktree main separado do backend em desenvolvimento.
+const backendRoot = process.env.BACKEND_ROOT
+  ? path.resolve(process.env.BACKEND_ROOT)
+  : path.join(workspaceRoot, "margin-engine");
 
 const agentVersion = require(path.join(agentRoot, "package.json")).version;
 
@@ -19,13 +23,13 @@ const iss = read(path.join(agentRoot, "pdv-agente-installer.iss"));
 const issVersion = iss.match(/#define MyAppVersion "([^"]+)"/)?.[1];
 
 const appProps = read(
-  path.join(workspaceRoot, "margin-engine/src/main/resources/application.properties"),
+  path.join(backendRoot, "src/main/resources/application.properties"),
 );
 const backendDefault = appProps.match(
   /pdv\.agente\.versao=\$\{PDV_AGENTE_VERSAO:([^}]+)\}/,
 )?.[1];
 
-const envExample = read(path.join(workspaceRoot, "margin-engine/.env.example"));
+const envExample = read(path.join(backendRoot, ".env.example"));
 const envVersion = envExample.match(/PDV_AGENTE_VERSAO=(.+)/)?.[1]?.trim();
 
 const frontPkg = path.join(workspaceRoot, "margin-engine-front/package.json");
@@ -33,7 +37,7 @@ const frontVersion = fs.existsSync(frontPkg)
   ? require(frontPkg).version
   : null;
 
-const pom = read(path.join(workspaceRoot, "margin-engine/pom.xml"));
+const pom = read(path.join(backendRoot, "pom.xml"));
 const pomVersion = pom.match(
   /<artifactId>margin-engine<\/artifactId>\s*<version>([^<]+)<\/version>/,
 )?.[1];

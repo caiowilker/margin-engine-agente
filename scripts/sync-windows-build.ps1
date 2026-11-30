@@ -50,10 +50,22 @@ $ExcludeDirs = @(
     "node_modules", "data", "daemon", ".git", ".ai", ".github",
     "test", "homolog-acbrlib", "frontend-dist", "tmp", "dist", ".cursor", "*.off"
 )
-$ExcludeFiles = @(".env", "*.log", "RESULTADO-*.md")
+$ExcludeFiles = @(".env", "*.pfx", "*.p12", "*.pem", "*.key", "*.log", "RESULTADO-*.md")
 
 Write-Host "==> Sincronizando agente → $AppDest"
 Sync-Tree -Source $AgentRoot -Dest $AppDest -ExcludeDirNames $ExcludeDirs -ExcludeFileGlobs $ExcludeFiles
+
+# Remove certificados deixados por sincronizações antigas apenas no staging.
+$appDestFull = [IO.Path]::GetFullPath($AppDest).TrimEnd('\')
+Get-ChildItem -LiteralPath $AppDest -Recurse -File -Include *.pfx,*.p12,*.pem,*.key |
+    Where-Object { $_.FullName -notlike (Join-Path $AppDest 'node_modules\*') } |
+    ForEach-Object {
+        $secretFull = [IO.Path]::GetFullPath($_.FullName)
+        if (-not $secretFull.StartsWith($appDestFull + '\', [StringComparison]::OrdinalIgnoreCase)) {
+            throw "Certificado fora do build: $secretFull"
+        }
+        Remove-Item -LiteralPath $secretFull -Force
+    }
 
 # /XD também preserva resíduos já existentes no destino. Limpa apenas as
 # três pastas geradas no app do build, após conferir o caminho absoluto.

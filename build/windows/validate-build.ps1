@@ -27,6 +27,7 @@ $checks = @(
     @{ Path = "dist\app\scripts\installer-bootstrap.js"; Hint = "installer-bootstrap" },
     @{ Path = "dist\app\scripts\installerSpeed.js"; Hint = "installerSpeed (install rapido)" },
     @{ Path = "dist\app\scripts\assert-installer-payload.js"; Hint = "assert-installer-payload" },
+    @{ Path = "dist\app\scripts\validate-native-deps.js"; Hint = "Probe dos addons nativos" },
     @{ Path = "dist\app\node_modules\better-sqlite3\build\Release\better_sqlite3.node"; Hint = "better-sqlite3 nativo (rode prepare-build.ps1 sem -SkipNpm)" },
     @{ Path = "dist\app\node_modules\koffi\package.json"; Hint = "koffi (ACBr PosPrinter FFI - prepare-build.ps1)" },
     @{ Path = "dist\app\node_modules\koffi\build\koffi\win32_x64\koffi.node"; Hint = "koffi.node win32_x64 (sem VS Build Tools)" },
@@ -48,6 +49,41 @@ foreach ($c in $checks) {
         Write-Host "[FALHA] $($c.Hint) - $($c.Path)"
         $fail++
     }
+}
+
+$pkgVersion = (Get-Content (Join-Path $App "package.json") -Raw | ConvertFrom-Json).version
+$issVersion = Select-String -Path (Join-Path $Root "pdv-agente-installer.iss") -Pattern '^#define MyAppVersion "([^"]+)"' | Select-Object -First 1
+if ($issVersion -and $issVersion.Matches[0].Groups[1].Value -eq $pkgVersion) {
+    Write-Host "[OK] Versao do agente e script Windows - $pkgVersion"
+} else {
+    Write-Host "[FALHA] Versao do agente e script Windows divergente"
+    $fail++
+}
+$stampPath = Join-Path $App "BUILD_STAMP.json"
+if (Test-Path $stampPath) {
+    $stampVersion = (Get-Content $stampPath -Raw | ConvertFrom-Json).version
+    if ($stampVersion -eq $pkgVersion) { Write-Host "[OK] BUILD_STAMP - $stampVersion" }
+    else { Write-Host "[FALHA] BUILD_STAMP divergente - $stampVersion"; $fail++ }
+}
+
+# O staging não pode distribuir certificados privados copiados de um PC local.
+$appFull = [IO.Path]::GetFullPath($App).TrimEnd('\')
+$nodeModulesPrefix = (Join-Path $appFull 'node_modules') + '\'
+$secretFiles = @(Get-ChildItem -LiteralPath $App -Recurse -File -ErrorAction SilentlyContinue |
+    Where-Object {
+        $_.FullName -notlike ($nodeModulesPrefix + '*') -and
+        ($_.Name -match '\.(pfx|p12|pem|key)$' -or $_.Name -eq '.env')
+    })
+if ($secretFiles.Count -eq 0) { Write-Host "[OK] Staging sem certificados privados/.env" }
+else { Write-Host "[FALHA] Staging contem $($secretFiles.Count) arquivo(s) privado(s)"; $fail++ }
+
+Push-Location $App
+try {
+    & (Join-Path $Root 'dist\node\node.exe') (Join-Path $App 'scripts\validate-native-deps.js')
+    if ($LASTEXITCODE -eq 0) { Write-Host "[OK] Addons nativos carregam no Node portatil" }
+    else { Write-Host "[FALHA] Addons nativos nao carregam no Node portatil"; $fail++ }
+} finally {
+    Pop-Location
 }
 
 $xsd = @(Get-ChildItem (Join-Path $App "acbrlib\data\Schemas") -Filter "*.xsd" -Recurse -File -ErrorAction SilentlyContinue).Count

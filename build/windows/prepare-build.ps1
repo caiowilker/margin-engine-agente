@@ -35,6 +35,16 @@ Write-Host ""
 
 Assert-Path $App "Sincronize o repo: npm run sync:windows-build (WSL) ou .\scripts\sync-windows-build.ps1"
 Assert-Path (Join-Path $Node "node.exe") "Copie Node.js portatil x64 para dist\node\ (ou extraia node.zip)"
+# npm.cmd usa o Node portatil para o CLI, mas scripts de instalacao do npm
+# resolvem `node` pelo PATH. Sem isto podem pegar outro Node do Windows e
+# compilar addons nativos para um ABI diferente do runtime distribuido.
+$env:Path = "$Node;$env:Path"
+$nodePortatil = & (Join-Path $Node "node.exe") --version
+$nodeScripts = & node --version
+if ($nodeScripts -ne $nodePortatil) {
+    throw "Node de npm scripts ($nodeScripts) difere do portatil ($nodePortatil)"
+}
+Write-Host "[OK] npm scripts usam Node portatil $nodePortatil"
 Assert-Path (Join-Path $App "acbrlib\lib\ACBrNFe64.dll") "DLL fiscal em dist\app\acbrlib\lib\"
 Assert-Path (Join-Path $App "acbrlib\lib\ACBrNFSe64.dll") "DLL NFS-e em dist\app\acbrlib\lib\ACBrNFSe64.dll"
 Assert-Path (Join-Path $App "posprinter\lib\ACBrPosPrinter64.dll") "DLL impressora em dist\app\posprinter\lib\"
@@ -164,7 +174,19 @@ try {
     if ($xsdCount -lt 60) { Write-Error "probe extract: poucos XSD ($xsdCount)" }
     Write-Host "[OK] round-trip extract do bundle (sqlite+koffi+schemas=$xsdCount)"
 } finally {
-    Remove-Item -Recurse -Force $probe -ErrorAction SilentlyContinue
+    $probeFull = [IO.Path]::GetFullPath($probe).TrimEnd('\')
+    $tempFull = [IO.Path]::GetFullPath($env:TEMP).TrimEnd('\')
+    if (-not $probeFull.StartsWith($tempFull + '\', [StringComparison]::OrdinalIgnoreCase) -or
+        [IO.Path]::GetFileName($probeFull) -notmatch '^me-bundle-probe-[0-9a-f]{32}$') {
+        throw "Caminho temporario invalido para limpeza: $probeFull"
+    }
+    if (Test-Path -LiteralPath $probeFull) {
+        $probeItem = Get-Item -LiteralPath $probeFull -Force
+        if ($probeItem.Attributes -band [IO.FileAttributes]::ReparsePoint) {
+            throw "Caminho temporario e um link: $probeFull"
+        }
+        Remove-Item -LiteralPath $probeFull -Recurse -Force
+    }
 }
 if (-not $SkipNpm) {
     Write-Host "==> npm run predeploy"
