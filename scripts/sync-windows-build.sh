@@ -35,6 +35,9 @@ RSYNC_EXCLUDES=(
   --exclude .git
   --exclude .ai
   --exclude .github
+  --exclude '/tmp'
+  --exclude '/dist'
+  --exclude '/.cursor'
   --exclude 'C:\ProgramData'
   --exclude frontend-dist
   # pastas desativadas localmente (node_modules.off tem symlinks que o ISCC não lê)
@@ -52,6 +55,21 @@ RSYNC_EXCLUDES=(
 
 echo "==> Sincronizando agente → $BUILD_ROOT/dist/app"
 rsync -a --delete "${RSYNC_EXCLUDES[@]}" "$AGENT_ROOT/" "$BUILD_ROOT/dist/app/"
+
+# --exclude preserva o destino no rsync. Remova resíduos de builds anteriores
+# explicitamente, sem tocar em node_modules, dados ou configuração do caixa.
+APP_DEST="$(realpath -m "$BUILD_ROOT/dist/app")"
+for stale in tmp dist .cursor; do
+  target="$(realpath -m "$APP_DEST/$stale")"
+  if [[ "$target" != "$APP_DEST/$stale" ]]; then
+    echo "ERRO: caminho temporário fora do build — $target" >&2
+    exit 1
+  fi
+  if [[ -e "$target" ]]; then
+    echo "==> Removendo resíduo do build: $stale"
+    rm -rf -- "$target"
+  fi
+done
 
 echo "==> Copiando scripts de build Windows"
 cp "$AGENT_ROOT/pdv-agente-installer.iss" "$BUILD_ROOT/pdv-agente-installer.iss"

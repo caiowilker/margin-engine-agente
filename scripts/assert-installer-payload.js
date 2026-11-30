@@ -35,6 +35,13 @@ mustExist("posprinter/lib/ACBrPosPrinter64.dll", "DLL PosPrinter");
 mustExist("node_modules/better-sqlite3/build/Release/better_sqlite3.node", "sqlite nativo");
 mustExist("node_modules/koffi/build/koffi/win32_x64/koffi.node", "koffi win32");
 
+// Gerados durante desenvolvimento ou updates; nunca entram no pacote Windows.
+for (const rel of ["tmp", "dist", ".cursor"]) {
+  if (fs.existsSync(path.join(root, rel))) {
+    fail.push(`resíduo temporário no build: ${rel}`);
+  }
+}
+
 // Bundles são gerados DEPOIS deste assert no prepare-build; se já existirem, validar tamanho.
 for (const rel of ["vendor/node_modules.zip", "vendor/schemas.zip"]) {
   const fp = path.join(root, rel);

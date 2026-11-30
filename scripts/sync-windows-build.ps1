@@ -48,12 +48,29 @@ function Sync-Tree([string]$Source, [string]$Dest, [string[]]$ExcludeDirNames, [
 # /XD data — relativo à raiz do Source — NÃO remove acbrlib\data
 $ExcludeDirs = @(
     "node_modules", "data", "daemon", ".git", ".ai", ".github",
-    "test", "homolog-acbrlib", "frontend-dist", "*.off"
+    "test", "homolog-acbrlib", "frontend-dist", "tmp", "dist", ".cursor", "*.off"
 )
 $ExcludeFiles = @(".env", "*.log", "RESULTADO-*.md")
 
 Write-Host "==> Sincronizando agente → $AppDest"
 Sync-Tree -Source $AgentRoot -Dest $AppDest -ExcludeDirNames $ExcludeDirs -ExcludeFileGlobs $ExcludeFiles
+
+# /XD também preserva resíduos já existentes no destino. Limpa apenas as
+# três pastas geradas no app do build, após conferir o caminho absoluto.
+$appDestFull = [IO.Path]::GetFullPath($AppDest).TrimEnd('\')
+foreach ($name in @("tmp", "dist", ".cursor")) {
+    $target = [IO.Path]::GetFullPath((Join-Path $AppDest $name))
+    if ($target -ne (Join-Path $appDestFull $name)) {
+        throw "Caminho temporário fora do build: $target"
+    }
+    if (Test-Path -LiteralPath $target) {
+        $item = Get-Item -LiteralPath $target -Force
+        if ($item.Attributes -band [IO.FileAttributes]::ReparsePoint) {
+            throw "Caminho temporário é um link: $target"
+        }
+        Remove-Item -LiteralPath $target -Recurse -Force
+    }
+}
 
 Write-Host "==> Copiando scripts de build"
 Copy-Item -Force (Join-Path $AgentRoot "pdv-agente-installer.iss") (Join-Path $BuildRoot "pdv-agente-installer.iss")
