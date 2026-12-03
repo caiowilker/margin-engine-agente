@@ -242,7 +242,7 @@ function labelEventType(eventType) {
 
 function fmtQty(qty, unit) {
   const q = Number(qty || 0);
-  const n = Number.isInteger(q) ? String(q) : q.toLocaleString("pt-BR", { maximumFractionDigits: 3 });
+  const n = Number.isInteger(q) ? String(q) : q.toLocaleString("pt-BR", { maximumFractionDigits: 4 });
   const u = unit ? ` ${toThermalText(unit)}` : "";
   return `${n}${u}`;
 }

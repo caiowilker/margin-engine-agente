@@ -28,9 +28,10 @@ function fmtQtd(q) {
   const n = Number(q);
   if (!Number.isFinite(n)) return "0";
   if (Math.abs(n - Math.round(n)) < 1e-6) return String(Math.round(n));
+  const casas = Math.round(n * 10000) % 10 === 0 ? 3 : 4;
   return n.toLocaleString("pt-BR", {
-    minimumFractionDigits: 3,
-    maximumFractionDigits: 3,
+    minimumFractionDigits: casas,
+    maximumFractionDigits: casas,
   });
 }
 

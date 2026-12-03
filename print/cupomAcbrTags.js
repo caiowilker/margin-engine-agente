@@ -243,9 +243,10 @@ function renderCupomTags(rawPayload) {
       lines.push(corpo(line));
     }
     if (item.porPeso) {
+      const casasKg = Math.round(Number(item.quantidade) * 10000) % 10 === 0 ? 3 : 4;
       const kg = Number(item.quantidade).toLocaleString("pt-BR", {
-        minimumFractionDigits: 3,
-        maximumFractionDigits: 3,
+        minimumFractionDigits: casasKg,
+        maximumFractionDigits: casasKg,
       });
       lines.push(corpo(`   ${kg} kg x ${fmtR$(item.precoUnitario)}/kg`));
     } else if (Number(item.quantidade) > 1) {

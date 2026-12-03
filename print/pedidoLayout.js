@@ -165,7 +165,7 @@ function fmtQtyKitchen(qty, unit) {
   const q = Number(qty || 0);
   const n = Number.isInteger(q)
     ? String(q)
-    : q.toLocaleString("pt-BR", { maximumFractionDigits: 3 });
+    : q.toLocaleString("pt-BR", { maximumFractionDigits: 4 });
   const u = unit ? String(unit).trim().toUpperCase() : "";
   if (!u || u === "UN" || u === "UND" || u === "UNIDADE") {
     return `${n}x`;

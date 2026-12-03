@@ -2643,9 +2643,10 @@ async function renderCupomConteudo(printer, payload) {
     }
 
     if (item.porPeso) {
+      const casasKg = Math.round(Number(item.quantidade) * 10000) % 10 === 0 ? 3 : 4;
       const kg = Number(item.quantidade).toLocaleString("pt-BR", {
-        minimumFractionDigits: 3,
-        maximumFractionDigits: 3,
+        minimumFractionDigits: casasKg,
+        maximumFractionDigits: casasKg,
       });
       printer.text(`   ${kg} kg x ${fUnit}/kg`);
     } else {

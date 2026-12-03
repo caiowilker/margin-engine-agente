@@ -79,6 +79,17 @@ async function run() {
   assert.ok(p1.lines.some((l) => /CUPOM|TOTAL/i.test(l) || l.includes("TOTAL")));
   console.log("  ✓ renderCupomConteudo nao-fiscal completo");
 
+  const itemValorExato = { nome: "Carne moida", quantidade: 0.1563, precoUnitario: 32, total: 5, porPeso: true };
+  const payloadValorExato = {
+    naoFiscal: true, numeroVenda: "T-VALOR", total: 5, empresa,
+    itens: [itemValorExato], pagamentos: [{ forma: "dinheiro", valor: 5 }],
+  };
+  const pValorExato = mockPrinter();
+  await renderCupomConteudo(pValorExato, payloadValorExato);
+  assert.ok(pValorExato.lines.some((l) => l.includes("0,1563 kg")));
+  assert.ok(renderCupomTags(payloadValorExato).includes("0,1563 kg"));
+  console.log("  ✓ peso de quatro casas permanece legível em ESC/POS e ACBr");
+
   const p2 = mockPrinter();
   await renderCupomConteudo(p2, {
     chaveNfe: "35260712345678000199550010000000011000000010",
