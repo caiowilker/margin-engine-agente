@@ -1,13 +1,13 @@
 #!/usr/bin/env node
 /**
  * Gera assets/margin-engine.ico — ícone oficial do instalador (múltiplos tamanhos).
- * Fonte: margin-engine-front/public/favicon.svg (ou PNG informado).
+ * Fonte: identidade do PDV, separada do favicon do ERP (ou PNG informado).
  */
 const fs = require("fs");
 const path = require("path");
 
 const agentRoot = path.join(__dirname, "..");
-const defaultSvg = path.join(agentRoot, "..", "margin-engine-front", "public", "favicon.svg");
+const defaultSvg = path.join(agentRoot, "..", "margin-engine-front", "public", "pdv-brand", "favicon.svg");
 const src = process.argv[2] || defaultSvg;
 const dest = process.argv[3] || path.join(agentRoot, "assets", "margin-engine.ico");
 const sizes = [16, 32, 48, 256];
